@@ -3,7 +3,7 @@
 ## Purpose
 1. Understand the training-pipeline methodology in Baamer & Aljamaan (2026), *"Ensemble deep learning models for stock price forecasting: evidence from the Saudi markets"* (PeerJ Comput. Sci., DOI 10.7717/peerj-cs.4064).
 2. Replicate the pipeline to end up with the same models, on an up-to-date dataset, with results as close to the paper's as possible.
-3. Use the best model to build a price-forecasting app (technology TBD; the proposal suggests Streamlit + SQLite).
+3. Use the best model to build a price-forecasting app in Streamlit, with one forecasting engine per ticker.
 
 ## Instructions
 1. Code must be clear and concise. Avoid overly complicated scripts and programs.
@@ -15,6 +15,22 @@
 - Prefer small, single-purpose modules and functions over large notebooks.
 - Fix random seeds. Save every fitted artifact (scalers, feature order, models, config) together per ticker.
 - Never let validation or test data influence any fitted step (feature selection, scaling, model/unit selection, early stopping, meta-learner).
+- Every script builds its data and results paths from `HERE = os.path.dirname(os.path.abspath(__file__))`, so it runs from any working directory.
+
+## Layout
+| Path | What it is |
+|---|---|
+| `pipeline.py` | Kaggle reproduction run on the paper's data and period. **Frozen: do not change it.** Writes `results/`. |
+| `pipeline_yahoo.py` | Same framework on Yahoo `<symbol>.SR` data (from 2013-06-29; train ≤ 2022, val 2023, test 2024 → yesterday). Active line of work. Writes `results_yahoo/`. |
+| `rankings_per_day.py` | Wilcoxon win/loss ranking per forecast day from `<results_dir>/*_preds.npz` (default `results/`). |
+| `commands` | Runs the three scripts in order, from the repo root. |
+| `*.ipynb` | Step-by-step notebooks the scripts came from. |
+| `findings.md` | Decisions vs. the paper and per-step findings, for the report. |
+| `data/` | `Tadawul_stcks.csv` (Kaggle) and the `yfinance/` cache. Git-ignored. |
+| `results/`, `results_yahoo/` | Per-ticker `_val.csv`, `_test.csv`, `_winloss.csv`, `_preds.npz`, plus the `wilcoxon_per_day_*.csv` rankings. |
+| `_archive/` | Old modular pipeline, change-target pipeline, artifacts and `final_model/`. Reference only. Git-ignored. |
+
+`README.md` documents each script and its arguments.
 
 ## Reference material
 - Paper: `peerj-cs-4064.pdf` (project file).
@@ -83,7 +99,7 @@
 - Ensembles beat the standalone models on every metric. GRU is the best standalone model.
 - Wilcoxon win rates: AVG(B,G) 88.6%, AVG(B,G,L) 88.4%, STK_GRU(B,G) 87.7%, STK_GRU(B,G,L) 86.8%, GRU 82.6%, LSTM 62.7%, XGBoost 66.9%, Random Walk 30.8%, ARIMA 1.5%.
 - Stacking (GRU-based meta-learner) gives the best raw accuracy. Averaging is nearly as good and much cheaper.
-- The proposal picks **AVG(B,G)** as the initial app engine, with AVG(B,G,L) as the alternative. The final choice is made on validation results, then confirmed on the untouched test set.
+- The proposal picks **AVG(B,G)** as the initial app engine, with AVG(B,G,L) as the alternative. This project instead gives each ticker its own engine, chosen on validation results and then confirmed on the untouched test set.
 
 ---
 
@@ -108,7 +124,7 @@ Follow the **paper's** protocol unless deliberately running a "code-faithful" co
 - Select unit sizes on validation loss.
 - Expect paper-faithful results to be somewhat worse than the published tables. Report this honestly.
 
-### Open questions
-- **Data source.** Purpose item 2 asks for an up-to-date dataset, but the paper's Kaggle data ends 2020-03-05. Decide on a source for newer data and whether to (a) first replicate on the original period, then (b) extend.
-- **Base-model unit sizes.** These are in Baamer & Aljamaan (2025), which isn't in hand yet.
-- **App stack.** Proposal: Streamlit + SQLite. Still to be confirmed.
+### Resolved questions
+- **Data source.** Yahoo Finance (`<symbol>.SR`, via `yfinance`). The paper period was first replicated on Kaggle data (`pipeline.py`, now frozen). The up-to-date run is `pipeline_yahoo.py`.
+- **Base-model unit sizes.** Baamer & Aljamaan (2025) is still not in hand. Units come from a validation sweep over {16, 32, 64, 128, 256} × seeds 1–3: BiRNN-128, GRU-16, LSTM-16 (see `findings.md`).
+- **App stack.** Streamlit. Each ticker gets its own engine (the model chosen for that ticker), not one model for all tickers.

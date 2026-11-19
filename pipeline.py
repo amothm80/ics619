@@ -12,7 +12,10 @@ from scipy.stats import wilcoxon
 from statsmodels.stats.multitest import multipletests
 import warnings
 
-os.makedirs('results', exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__))      # paths work from any working directory
+RESULTS = f'{HERE}/results'
+DATA = f'{HERE}/data'
+os.makedirs(RESULTS, exist_ok=True)
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
 os.environ["GRPC_VERBOSITY"] = "ERROR"
 import absl.logging
@@ -37,7 +40,7 @@ FEATURES = ['open', 'high', 'low', 'close',
     'midprice_5', 'pwma_5', 'qtl_5_0.5', 'rma_5', 'sinwma_5', 'sma_5', 'ssf_5_2',
     'swma_5', 't3_5_0.7', 'tema_5', 'trima_5', 'vwap_d', 'vwma_5', 'wcp', 'wma_5', 'zl_ema_5']
 
-raw = pd.read_csv('data/Tadawul_stcks.csv')
+raw = pd.read_csv(f'{DATA}/Tadawul_stcks.csv')
 raw.columns = raw.columns.str.strip()
 raw['date'] = pd.to_datetime(raw['date'])
 
@@ -306,14 +309,14 @@ def run_ticker(symbol, seed=42, calendar_ffill=False ):
 
 def main():
     for name, sym in SYMBOLS.items():
-        if os.path.exists(f'results/{name}_preds.npz'):
+        if os.path.exists(f'{RESULTS}/{name}_preds.npz'):
             continue                                  # already done: allows resuming after a crash
         print('=' * 20, name)
         val, test, wl, order, preds = run_ticker(sym)
-        val.to_csv(f'results/{name}_val.csv')
-        test.to_csv(f'results/{name}_test.csv')
-        wl.to_csv(f'results/{name}_winloss.csv')
-        np.savez(f'results/{name}_preds.npz', **preds)
+        val.to_csv(f'{RESULTS}/{name}_val.csv')
+        test.to_csv(f'{RESULTS}/{name}_test.csv')
+        wl.to_csv(f'{RESULTS}/{name}_winloss.csv')
+        np.savez(f'{RESULTS}/{name}_preds.npz', **preds)
         print(name, 'ARIMA', order)
 
 if __name__ == "__main__":

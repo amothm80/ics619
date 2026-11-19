@@ -1,2 +1,0 @@
-streamlit==1.66.1
--r ../final_model/requirements.txt

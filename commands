@@ -1,6 +1,3 @@
 set -o pipefail
-python pipeline/pipeline.py ; python pipeline/pipeline_yahoo.py ; \
-python pipeline/rankings_per_day.py results ; python pipeline/rankings_per_day.py results_yahoo;
-python new_pipeline/pipeline_returns.py --mode per_ticker   2>&1 | tee new_pipeline/per_ticker.log ; \
-python new_pipeline/pipeline_returns.py --mode sweep_global 2>&1 | tee new_pipeline/sweep.log && \
-python new_pipeline/pipeline_returns.py --mode global       2>&1 | tee new_pipeline/global.log
+python pipeline.py ; python pipeline_yahoo.py ; \
+python rankings_per_day.py results ; python rankings_per_day.py results_yahoo

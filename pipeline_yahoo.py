@@ -12,7 +12,9 @@ from scipy.stats import wilcoxon
 from statsmodels.stats.multitest import multipletests
 import warnings
 
-RESULTS = 'results_yahoo'
+HERE = os.path.dirname(os.path.abspath(__file__))      # paths work from any working directory
+RESULTS = f'{HERE}/results_yahoo'
+DATA = f'{HERE}/data/yfinance'
 os.makedirs(RESULTS, exist_ok=True)
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 warnings.filterwarnings("ignore")
@@ -47,7 +49,7 @@ import yfinance as yf
 # Corporate actions Yahoo has no split record for: symbol -> [(effective date, ratio)].
 MISSING_SPLITS = {6020: [('2017-02-14', 0.6)]}   # GACO 10:6 capital reduction
 
-def load_yahoo(symbols, folder='data/yfinance', refresh=False):
+def load_yahoo(symbols, folder=DATA, refresh=False):
     """Daily history of each <symbol>.SR in the Kaggle layout: symbol, date, open, high, low, close, volume.
     Downloads once and caches one CSV per symbol; refresh=True downloads again."""
     os.makedirs(folder, exist_ok=True)

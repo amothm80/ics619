@@ -5,6 +5,7 @@ Input: one file per ticker, <results_dir>/<TICKER>_preds.npz, holding
   <model name>      that model's forecasts, same shape, one array per model
 Output: wilcoxon_per_day_pairs.csv and wilcoxon_per_day_ranking.csv in results_dir.
 """
+import os
 import sys
 from itertools import combinations
 from pathlib import Path
@@ -14,7 +15,8 @@ import pandas as pd
 from scipy.stats import wilcoxon
 from statsmodels.stats.multitest import multipletests
 
-RESULTS_DIR = Path(sys.argv[1] if len(sys.argv) > 1 else "pipeline/results")
+HERE = os.path.dirname(os.path.abspath(__file__))      # paths work from any working directory
+RESULTS_DIR = Path(HERE, sys.argv[1] if len(sys.argv) > 1 else "results")
 EXCLUDE = {"Naive", "RW drift", "ARIMA"}   # models left out of the ranking
 BLOCK = 5                                  # non-overlapping block length
 ALPHA = 0.05
