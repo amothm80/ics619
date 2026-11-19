@@ -47,7 +47,7 @@ SPLITS = {'train': (START, '2022-12-31'), 'val': ('2023-01-01', '2023-12-31'),
           'test': ('2024-01-01', '2026-10-28')}
 W, H = 5, 5
 EPOCHS = 1000
-MAX_JUMP = 0.25                     # |daily return| above this: unrecorded corporate action or bad data
+MAX_JUMP = 0.25                     # |daily return| above this: unrecorded split/bonus issue or bad print
 MIN_ROWS = {'train': 500, 'val': 200, 'test': 250}   # test: >= 50 non-overlapping windows for Wilcoxon
 SWEEP = {'BiRNN': [64, 128], 'GRU': [16, 64, 128], 'LSTM': [16, 64, 128],   # global unit sweep
          'iTransformer': [32, 64, 128],                                     # d_model
@@ -86,14 +86,32 @@ def universe(which):
     return {c: PAPER.get(c, str(c)) for c in t['code']}
 
 
+def download(code):
+    """Full daily history of <code>.SR from Yahoo. If that fails or comes back empty (e.g. curl_cffi
+    cannot impersonate the browser yfinance asks for), retry with a plain requests session."""
+    import requests
+    import yfinance as yf
+    from curl_cffi.requests.exceptions import ImpersonateError
+    get = lambda **kw: yf.Ticker(f'{code}.SR', **kw).history(period='max', auto_adjust=False)
+    try:
+        df = get()
+        if not df.empty:
+            return df
+    except ImpersonateError:
+        pass
+    session = requests.Session()
+    session.headers['User-Agent'] = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                                     '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+    return get(session=session)
+
+
 def load_symbol(code, refresh=False):
     """Clean daily bars of <code>.SR from START to the test end, or None if Yahoo has nothing.
     open/high/low/close are dividend-adjusted; close_raw is Yahoo's Close, used for errors in SAR."""
     path = f'{DATA}/{code}.SR.csv'
     if refresh or not os.path.exists(path):
-        import yfinance as yf
         os.makedirs(DATA, exist_ok=True)
-        df = yf.Ticker(f'{code}.SR').history(period='max', auto_adjust=False)
+        df = download(code)
         if df.empty:
             return None, {}
         df.index = df.index.tz_localize(None).normalize().rename('date')
@@ -128,16 +146,29 @@ def load_symbol(code, refresh=False):
 
 
 def check(df):
-    """Cut the history at the last daily move above MAX_JUMP (Tadawul's limit is +-10%;
-    the first 5 days after listing have no limit). Returns the kept bars and a report."""
+    """Treat every daily move above MAX_JUMP (Tadawul's limit is +-10%; the first 5 days after
+    listing have no limit) as an unrecorded split or bonus issue, or a misdated one: scale all
+    bars before it by the jump, latest jump first. A one-day bad print (jump and jump back)
+    becomes a flat day. Returns the adjusted bars and a report."""
+    df = df.copy()
+    prices = ['open', 'high', 'low', 'close', 'close_raw']
+    adjusted = []
+    for _ in range(100):
+        r = df['close'].pct_change()
+        r.iloc[:5] = 0
+        jumps = r.index[r.abs() > MAX_JUMP]
+        if not len(jumps):
+            break
+        j = jumps[-1]
+        ratio = 1 + r[j]
+        before = df.index < j
+        df.loc[before, prices] *= ratio
+        df.loc[before, 'volume'] /= ratio
+        adjusted.append(j.date())
     r = df['close'].pct_change()
-    r.iloc[:5] = 0
-    jumps = r.index[r.abs() > MAX_JUMP]
     report = {'first': df.index[0].date(), 'last': df.index[-1].date(),
-              'moves_over_10pct': int((r.abs() > 0.105).sum()), 'jumps': len(jumps),
-              'cut_before': jumps[-1].date() if len(jumps) else None}
-    if len(jumps):
-        df = df.loc[jumps[-1]:]
+              'moves_over_10pct': int((r.iloc[5:].abs() > 0.105).sum()),
+              'jumps_adjusted': len(adjusted), 'jump_dates': ' '.join(map(str, sorted(adjusted)))}
     return df, report
 
 

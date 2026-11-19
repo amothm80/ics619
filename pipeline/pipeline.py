@@ -300,16 +300,20 @@ def run_ticker(symbol, seed=42, calendar_ffill=False ):
 
     val  = pd.DataFrame({k: metrics(p, ywva, ys) for k, p in pv.items()}).T
     test = pd.DataFrame({k: metrics(p, ywte, ys) for k, p in pt.items()}).T
-    return val, test, win_loss(pt, ywte, ys), order
+    inv = lambda a: ys.inverse_transform(a.reshape(-1, 1)).reshape(a.shape)   # back to SAR
+    preds = {'y_true': inv(ywte), **{k: inv(p) for k, p in pt.items()}}
+    return val, test, win_loss(pt, ywte, ys), order, preds
+
 def main():
     for name, sym in SYMBOLS.items():
-        if os.path.exists(f'results/{name}_winloss.csv'):
+        if os.path.exists(f'results/{name}_preds.npz'):
             continue                                  # already done: allows resuming after a crash
         print('=' * 20, name)
-        val, test, wl, order = run_ticker(sym)
+        val, test, wl, order, preds = run_ticker(sym)
         val.to_csv(f'results/{name}_val.csv')
         test.to_csv(f'results/{name}_test.csv')
         wl.to_csv(f'results/{name}_winloss.csv')
+        np.savez(f'results/{name}_preds.npz', **preds)
         print(name, 'ARIMA', order)
 
 if __name__ == "__main__":

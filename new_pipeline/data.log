@@ -1,1 +1,225 @@
-SARCO      no data
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1794410624.927198 4084906 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1794410627.125368 4084906 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+Cookie/crumb fetch failed (ImpersonateError), continuing without crumb
+$2030.SR: possibly delisted; no price data found  (1d 1927-12-06 -> 2026-11-11)
+$3001.SR: possibly delisted; no timezone found
+$3001.SR: possibly delisted; no timezone found
+$8270.SR: possibly delisted; no timezone found
+$8270.SR: possibly delisted; no timezone found
+SARCO      ok
+2222       ok
+2380       ok
+2381       too short: train
+2382       too short: train,val
+4030       ok
+4200       ok
+1201       ok
+1202       ok
+1210       ok
+1211       ok
+1301       ok
+1304       ok
+1320       ok
+1321       too short: train
+1322       too short: train
+2001       ok
+2010       ok
+2020       ok
+TASNEE     ok
+2090       ok
+2150       ok
+2170       ok
+2180       ok
+2200       ok
+2210       ok
+2220       ok
+2223       too short: train
+2240       ok
+2250       ok
+2290       ok
+2300       ok
+2310       ok
+2330       ok
+2350       ok
+2360       ok
+3001       no data
+3002       ok
+3003       ok
+3004       ok
+3005       ok
+3007       ok
+3008       ok
+3010       ok
+3020       ok
+3030       ok
+3040       ok
+3050       ok
+3060       ok
+3080       ok
+3090       ok
+3091       ok
+3092       ok
+1212       ok
+1214       ok
+1302       ok
+1303       ok
+2040       ok
+2110       too short: val
+2160       ok
+2320       ok
+2370       ok
+4110       ok
+4140       ok
+4141       ok
+4142       too short: train
+1831       ok
+1832       too short: train
+1833       too short: train,val
+4270       ok
+6004       ok
+2190       ok
+4031       ok
+4040       ok
+4260       ok
+4261       too short: train
+4262       too short: train,val
+4263       too short: train,val
+1213       ok
+2130       ok
+2340       ok
+4011       ok
+4012       ok
+FITAIHI    ok
+1810       ok
+1820       ok
+1830       ok
+4170       ok
+4290       ok
+4291       ok
+4292       ok
+6002       ok
+6012       ok
+6013       too short: train
+6014       too short: train
+6015       too short: train
+4070       ok
+4071       too short: train
+4072       too short: train,val
+4210       ok
+4003       ok
+4008       ok
+4050       ok
+4051       ok
+4190       ok
+4191       ok
+4192       too short: train
+4240       ok
+4001       ok
+4006       ok
+4061       ok
+4160       too short: val
+4161       too short: train
+4162       too short: train
+4163       too short: train
+4164       too short: train
+2050       ok
+2100       ok
+2270       ok
+2280       ok
+2281       too short: train
+2282       too short: train
+2283       too short: train,val
+4080       ok
+6001       ok
+6010       ok
+GACO       ok
+6040       ok
+6050       ok
+6060       ok
+6070       ok
+6090       ok
+ADC        ok
+2230       ok
+4002       ok
+4004       ok
+4005       ok
+4007       ok
+4009       ok
+4013       ok
+4014       too short: train
+SPIMACO    ok
+4015       too short: train,val
+1010       ok
+1020       ok
+1030       ok
+1050       ok
+1060       ok
+1080       ok
+ALRAJHI    ok
+1140       ok
+1150       ok
+1180       ok
+1111       too short: train
+1182       ok
+1183       too short: train
+2120       ok
+4081       too short: train
+4082       too short: train,val
+4130       ok
+4280       ok
+8010       ok
+8012       ok
+8020       ok
+8030       ok
+8040       ok
+8050       ok
+8060       ok
+8070       ok
+8100       ok
+8120       ok
+8150       ok
+8160       ok
+8170       ok
+8180       ok
+8190       ok
+8200       ok
+8210       ok
+8230       ok
+8240       ok
+8250       ok
+8260       ok
+8270       no data
+8280       ok
+8300       ok
+8310       ok
+8311       ok
+7200       ok
+7201       ok
+7202       too short: train
+7203       too short: train
+7204       too short: train
+STC        ok
+7020       ok
+7030       ok
+7040       ok
+2080       ok
+2081       too short: train
+2082       too short: train
+2083       too short: train
+SEC        ok
+4020       ok
+4090       ok
+4100       ok
+4150       ok
+EMAAR EC   ok
+4230       ok
+4250       ok
+4300       ok
+4310       ok
+4320       ok
+4321       ok
+4322       too short: train
+4323       too short: train
+172 of 214 tickers usable; report in /home/ahmed/workspace/kfupm/ics619/new_pipeline/results_returns/data_report.csv
