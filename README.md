@@ -25,14 +25,14 @@ python pipeline.py ; python pipeline_yahoo.py ; \
 python rankings_per_day.py results ; python rankings_per_day.py results_yahoo
 ```
 
-Every script builds its default paths from its own folder, so it runs from any working directory. A results folder passed to `rankings_per_day.py` is read relative to the working directory.
+Every script builds its paths from its own folder, so it runs from any working directory. Relative folders passed as arguments (`--out`, `results_dir`) are also read from the script's folder.
 
 ## Scripts
 
 | Script | Arguments | Reads | Writes |
 |---|---|---|---|
 | `pipeline.py` | none | `data/Tadawul_stcks.csv` | `results/<TICKER>_{val,test,winloss}.csv`, `results/<TICKER>_preds.npz` |
-| `pipeline_yahoo.py` | none | `data/yfinance/<symbol>.SR.csv` (downloaded if missing) | `results_yahoo/<TICKER>_{val,test,winloss}.csv`, `results_yahoo/<TICKER>_preds.npz` |
+| `pipeline_yahoo.py` | `[--tickers NAME ...] [--out DIR]` | `data/yfinance/<symbol>.SR.csv` (downloaded if missing) | `<out>/<TICKER>_{val,test,winloss}.csv`, `<out>/<TICKER>_preds.npz`, `<out>/models/<TICKER>/` |
 | `rankings_per_day.py` | `[results_dir]` (default `results/` next to the script) | `<results_dir>/*_preds.npz` | `<results_dir>/wilcoxon_per_day_pairs.csv`, `<results_dir>/wilcoxon_per_day_ranking.csv` |
 
 ### `pipeline.py`: Kaggle reproduction (frozen)
@@ -63,7 +63,7 @@ For each of the ten paper tickers, it runs the full framework:
    - `GRU-256`: GRU-256 (Aseeri, 2023).
 10. **Scoring.** MAE, MSE, RMSE and MRE in SAR, on validation and on test. Pairwise Wilcoxon signed-rank tests on RMSE over non-overlapping 5-step test windows, Holm-corrected within the ticker (α = 0.05). A significant pair is a win for the model with the lower median difference. A pair that is not significant is a tie.
 
-A ticker whose `_preds.npz` already exists is skipped, so a crashed run can be resumed. To rerun a ticker, delete its files. Fitted models and scalers are not saved, only their metrics and test forecasts.
+A ticker whose `_preds.npz` already exists is skipped, so a crashed run can be resumed. To rerun a ticker, delete its files. This script saves only metrics and test forecasts, not the fitted models and scalers; `pipeline_yahoo.py` saves those.
 
 Outputs per ticker:
 - `<TICKER>_val.csv`, `<TICKER>_test.csv`: one row per model, with columns `MAE, MSE, RMSE, MRE`.
@@ -73,16 +73,33 @@ Outputs per ticker:
 ### `pipeline_yahoo.py`: same framework on Yahoo data
 
 ```bash
-python pipeline_yahoo.py
+python pipeline_yahoo.py                                   # all ten into results_yahoo/
+python pipeline_yahoo.py --tickers ADC --out results_yahoo_test
+python pipeline_yahoo.py --tickers "EMAAR EC" STC          # quote names that have a space
+python pipeline_yahoo.py --help
 ```
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--tickers NAME ...` | all ten paper tickers (`SYMBOLS`) | Trading names to run. An unknown name stops the run before any training. |
+| `--out DIR` | `results_yahoo/` next to the script | Results folder. A relative path is read from the script's folder. |
 
 Same steps and models as `pipeline.py`. What changes:
 
 - **Data.** Yahoo `<symbol>.SR`, Close (split-adjusted, not dividend-adjusted). Rows start on 2013-06-29, after the Tadawul weekend change; Yahoo's earlier history is not clean. GACO's 10:6 capital reduction on 2017-02-14 is applied by hand, because Yahoo has no split record for it (`MISSING_SPLITS`).
-- **Split.** Train up to 2022-12-31, validation 2023, test 2024-01-01 to yesterday. The test end moves with the run date, so delete `results_yahoo/` before rerunning to compare like with like.
+- **Split.** Train up to 2022-12-31, validation 2023, test 2024-01-01 to yesterday. The test end moves with the run date, so rerun into a fresh `--out` folder to compare like with like. In practice the test ends on the last day in the cached CSVs, which `config.json` records as `last_date`.
 - **Cache.** Each `data/yfinance/<symbol>.SR.csv` is downloaded once. To refresh, delete the file, or call `load_yahoo(..., refresh=True)`.
 
-Its outputs match `pipeline.py`'s outputs, written to `results_yahoo/`.
+- **Import.** Importing the script runs nothing (no download, no folders), so the app can reuse `load_yahoo`, `prepare`, `make_windows` and the other functions.
+
+Outputs per ticker, in `<out>/`: the same four files as `pipeline.py`, plus everything needed to forecast later, in `<out>/models/<TICKER>/`:
+- `B.keras`, `G.keras`, `L.keras`: base models trained on the full training split.
+- `STK_<ANN|GRU|LSTM>(<combo>).keras`: the 12 stacking meta-learners. Their input is the base models' predictions, stacked in the order given by `stacking_inputs` in `config.json`.
+- `GRU-256.keras`, `XGBoost.json`: the learned baselines.
+- `x_scaler.joblib`, `y_scaler.joblib`: the train-only scalers for the 34 features and for Close.
+- `config.json`: Yahoo symbol, feature order, base-model units (`chosen`), `w`, `h`, split dates, `last_date` (last day of data actually used), ARIMA order, seed, `stacking_inputs`.
+
+Averages are not saved as models: AVG(...) is the mean of the saved base models' forecasts. The files are written before the CSVs and `_preds.npz`, so a ticker counts as done only when everything is saved. About 13 MB per ticker. `models/` is git-ignored.
 
 ### `rankings_per_day.py`: Wilcoxon ranking per forecast day
 
@@ -93,7 +110,7 @@ python rankings_per_day.py results_yahoo   # any folder of *_preds.npz files
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `results_dir` (positional, optional) | `<script folder>/results` | Folder that holds `<TICKER>_preds.npz` files. A relative path is read from the working directory. |
+| `results_dir` (positional, optional) | `<script folder>/results` | Folder that holds `<TICKER>_preds.npz` files. A relative path is read from the script's folder. |
 
 For each ticker, forecast day (1 to 5) and model pair, it computes the RMSE over non-overlapping blocks of 5 forecasts and runs a Wilcoxon signed-rank test. Identical forecasts get p = 1. One Holm correction (α = 0.05) covers every test across tickers and days. A significant pair is a win for the model with the lower mean RMSE. A pair that is not significant is a tie. `Naive`, `RW drift` and `ARIMA` are left out (`EXCLUDE`), so the paper versions of the random walk and ARIMA stand in for them.
 

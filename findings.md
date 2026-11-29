@@ -356,3 +356,23 @@ Paper's best RMSE per ticker (Table 10, calendar-filled data, not directly compa
 - Stacking is unstable: recurrent meta-learners blow up on ALRAJHI already on val (+300% to +750%), so validation would have rejected them before test.
 - EMAAR EC: 55% of test closes lie below the training minimum (train 13.97–42.88 SAR, test 7.90–20.27). Price-level models extrapolate badly (L +78%, GRU-256 +111%, XGBoost +545%). The other tickers stay mostly within their training range (ADC 4.8%, TASNEE 3.1% outside).
 - Data quality: Yahoo is missing about 16 trading days in 2023 for most tickers (230 val rows vs ~248 sessions; STC has 246).
+
+## Saved models and reproducibility (Yahoo, Nov 2026)
+
+`pipeline_yahoo.py` now saves, per ticker in `<out>/models/<TICKER>/`, every trained model (B, G, L, the 12 stacking meta-learners, GRU-256, XGBoost), both train-only scalers and `config.json` (feature order, units, split dates, `last_date`, ARIMA order, seed). Before this, only metrics and test forecasts (`_preds.npz`) were kept, so no model could be reused by the app. The engine for each ticker is chosen afterwards from the validation results.
+
+Check on ADC (`--tickers ADC --out results_yahoo_test`):
+- **Rerun.** `ADC_preds.npz` matches the earlier run exactly (all 27 arrays, max difference 0); `ADC_val.csv`, `ADC_test.csv` and `ADC_winloss.csv` are byte-identical. Saving the models did not change the results, and the pipeline is deterministic given the same cached data.
+- **Reload.** Loading the saved files and rebuilding the test windows with `prepare` and `make_windows` reproduces the stored forecasts: scalers refit from the data equal the saved ones; XGBoost is exact; Keras models differ by at most 0.03 SAR when run on a different TensorFlow build and CPU.
+- **Data end.** The test split asks for data up to yesterday, but the cached Yahoo CSVs end on 2026-10-28; `config.json` records this as `last_date`.
+- **Size.** About 13 MB per ticker, so roughly 2.6 GB for 200+ tickers.
+
+## Yahoo downloads fail when TensorFlow is imported first (Nov 2026)
+
+Building the Streamlit app, every live download returned an empty table: yfinance logged `Cookie/crumb fetch failed (ImpersonateError)` and `possibly delisted; no price data found`, then `load_yahoo` crashed on `tz_localize` (an empty frame has no `DatetimeIndex`).
+
+- **Cause.** Import order. yfinance downloads through `curl_cffi`, which imitates Chrome's TLS handshake using BoringSSL. TensorFlow bundles its own BoringSSL (via gRPC); when TensorFlow is imported first, `curl_cffi` cannot set up the imitation.
+- **Test.** `import yfinance; import tensorflow` then a download works; `import tensorflow; import yfinance` fails with the same error. Reinstalling `curl_cffi` does not help.
+- **Fix.** Import `yfinance` before TensorFlow/Keras in `pipeline_yahoo.py` and `app.py`. Downloads then work inside Streamlit too.
+- **Scope.** The v2 run is unaffected (it reads the CSV cache), but any run that downloads, such as `--tickers all`, needs the fix.
+

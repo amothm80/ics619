@@ -2,6 +2,7 @@ import os
 import pandas as pd
 import numpy as np
 import pandas_ta_classic
+import yfinance as yf
 from sklearn.preprocessing import StandardScaler
 from tensorflow import keras
 import tensorflow as tf
@@ -11,16 +12,17 @@ from itertools import combinations
 from scipy.stats import wilcoxon
 from statsmodels.stats.multitest import multipletests
 import warnings
+import json, joblib
+import argparse
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))      # paths work from any working directory
 RESULTS = f'{HERE}/results_yahoo'
 DATA = f'{HERE}/data/yfinance'
-os.makedirs(RESULTS, exist_ok=True)
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 warnings.filterwarnings("ignore")
 tf.get_logger().setLevel("ERROR")
 tf.config.experimental.enable_op_determinism()
-import matplotlib.pyplot as plt
 ARCHS = ['BiRNN', 'GRU', 'LSTM']
 UNITS = [16, 32, 64, 128, 256]
 SEEDS = [1, 2, 3]
@@ -43,8 +45,6 @@ START     = '2013-06-29'
 TRAIN_END = '2022-12-31'
 VAL       = ('2023-01-01', '2023-12-31')
 TEST      = ('2024-01-01', str((pd.Timestamp.today() - pd.Timedelta(days=1)).date()))  # today may be unfinished
-
-import yfinance as yf
 
 # Corporate actions Yahoo has no split record for: symbol -> [(effective date, ratio)].
 MISSING_SPLITS = {6020: [('2017-02-14', 0.6)]}   # GACO 10:6 capital reduction
@@ -71,9 +71,6 @@ def load_yahoo(symbols, folder=DATA, refresh=False):
         parts.append(df[['date', 'open', 'high', 'low', 'close', 'volume']].assign(symbol=sym))
     raw = pd.concat(parts, ignore_index=True)
     return raw[raw['date'] >= START].reset_index(drop=True)
-
-raw = load_yahoo(SYMBOLS.values())
-raw.groupby('symbol')['date'].agg(['min', 'max', 'count'])
 
 flat = lambda Xw: Xw.reshape(len(Xw), -1)
 
@@ -292,9 +289,9 @@ def arima_paper_pred(y_fit, n_windows, order=(5, 1, 0), h=5):
     """Authors' ARIMA: one forecast from the end of train, repeated for every window."""
     f = ARIMA(y_fit.values, order=order).fit().forecast(h)
     return np.tile(f, (n_windows, 1))
-def run_ticker(symbol, seed=42):
+def run_ticker(raw,symbol, seed=42):
     keras.backend.clear_session()                        # free memory from the previous ticker
-    (xtr, ytr), (xva, yva), (xte, yte), _, ys = prepare(raw, symbol)
+    (xtr, ytr), (xva, yva), (xte, yte), xs, ys = prepare(raw, symbol)
     Xwtr, ywtr = make_windows(xtr, ytr)
     Xwva, ywva = make_windows(xva, yva)
     Xwte, ywte = make_windows(xte, yte)
@@ -336,18 +333,55 @@ def run_ticker(symbol, seed=42):
     test = pd.DataFrame({k: metrics(p, ywte, ys) for k, p in pt.items()}).T
     inv = lambda a: ys.inverse_transform(a.reshape(-1, 1)).reshape(a.shape)   # back to SAR
     preds = {'y_true': inv(ywte), **{k: inv(p) for k, p in pt.items()}}
-    return val, test, win_loss(pt, ywte, ys), order, preds
+    models = {**base, **{n: m for n, (m, _) in stk_models.items()}, 'GRU-256': gru256}
+    last_date = str(xte.index[-1].date())      # last day of data actually used
+    return val, test, win_loss(pt, ywte, ys), order, preds, models, xgb, xs, ys, last_date
+
+def save_artifacts(name, sym, models, xgb, xs, ys, order, last_date, out):
+    """Everything needed to forecast a ticker later, in <out>/models/<name>/."""
+    d = f'{out}/models/{name}'
+    os.makedirs(d, exist_ok=True)
+    for k, m in models.items():
+        m.save(f'{d}/{k}.keras')
+    xgb.save_model(f'{d}/XGBoost.json')
+    joblib.dump(xs, f'{d}/x_scaler.joblib')
+    joblib.dump(ys, f'{d}/y_scaler.joblib')
+    config = {'symbol': sym, 'features': FEATURES, 'chosen': CHOSEN, 'w': 5, 'h': 5,
+              'start': START, 'train_end': TRAIN_END, 'val': VAL, 'test': TEST, 'last_date': last_date,
+              'arima_order': order, 'seed': 42,
+              'stacking_inputs': {k: v for k, v in COMBOS.items()}}
+    with open(f'{d}/config.json', 'w') as f:
+        json.dump(config, f, indent=2)
+
+def parse_args():
+    ap = argparse.ArgumentParser(description='Paper framework on Yahoo data, one model set per ticker.')
+    ap.add_argument('--tickers', nargs='+', default=list(SYMBOLS), metavar='NAME',
+                    help='trading names to run (default: all ten), e.g. ADC "EMAAR EC"')
+    ap.add_argument('--out', default=RESULTS,
+                    help='results folder (default: results_yahoo/ next to the script)')
+    args = ap.parse_args()
+    unknown = set(args.tickers) - set(SYMBOLS)
+    if unknown:
+        ap.error(f'unknown tickers: {sorted(unknown)}; choose from {list(SYMBOLS)}')
+    args.out = os.path.join(HERE, args.out)        # relative paths are read from the script's folder
+    return args
+
 
 def main():
-    for name, sym in SYMBOLS.items():
-        if os.path.exists(f'{RESULTS}/{name}_preds.npz'):
-            continue                                  # already done: allows resuming after a crash
+    args = parse_args()
+    os.makedirs(args.out, exist_ok=True)
+    raw = load_yahoo([SYMBOLS[n] for n in args.tickers])   # only download what's needed
+    for name in args.tickers:
+        sym = SYMBOLS[name]
+        if os.path.exists(f'{args.out}/{name}_preds.npz'):
+            continue                                       # already done: allows resuming
         print('=' * 20, name)
-        val, test, wl, order, preds = run_ticker(sym)
-        np.savez(f'{RESULTS}/{name}_preds.npz', **preds)
-        val.to_csv(f'{RESULTS}/{name}_val.csv')
-        test.to_csv(f'{RESULTS}/{name}_test.csv')
-        wl.to_csv(f'{RESULTS}/{name}_winloss.csv')
+        val, test, wl, order, preds, models, xgb, xs, ys, last_date = run_ticker(raw, sym)
+        save_artifacts(name, sym, models, xgb, xs, ys, order, last_date, args.out)
+        val.to_csv(f'{args.out}/{name}_val.csv')
+        test.to_csv(f'{args.out}/{name}_test.csv')
+        wl.to_csv(f'{args.out}/{name}_winloss.csv')
+        np.savez(f'{args.out}/{name}_preds.npz', **preds)  # last = "done" marker
         print(name, 'ARIMA', order)
 
 if __name__ == "__main__":
