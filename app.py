@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = f'{HERE}/results_yahoo_v2'   # steps 3-4 output; becomes results_pipeline/ once step 2 is rerun
+RESULTS = f'{HERE}/results_pipeline'   # steps 3-4 output; becomes results_pipeline/ once step 2 is rerun
 PRICES = f'{HERE}/data/prices'
 
 st.set_page_config(page_title='Tadawul Forecaster', layout='wide')

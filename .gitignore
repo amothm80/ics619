@@ -13,3 +13,10 @@ runs
 env
 _archive/
 *.zip
+
+!results_pipeline/
+!results_pipeline/engines.csv
+!results_pipeline/forecasts.csv
+!data/
+!data/prices/
+!data/prices/*.csv
