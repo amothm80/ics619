@@ -84,7 +84,7 @@ def load_ticker(raw,symbol,calendar_ffill=False):
         days = pd.date_range(df.index.min(), df.index.max(), freq='D', name='date')
         df = df.reindex(days).ffill()[['open', 'high', 'low', 'close', 'volume']]
     else:                # trading days only (current behaviour)
-        df = df[df['volume'] > 0]
+        df = df[(df['volume'] > 0) & df['close'].notna()]   # Yahoo can publish a bar before its close
         prev = df['close'].shift(1).fillna(df['close'])
         df['open'] = df['open'].fillna(prev)
         df['high'] = df['high'].fillna(np.maximum(prev, df['close']))
