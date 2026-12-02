@@ -176,3 +176,120 @@ SEC        2026-11-30  L              15.51 15.44 15.51 15.50 15.57
 SPIMACO    2026-11-30  STK_ANN(G,L)   24.61 24.76 24.80 24.90 24.81
 STC        2026-11-30  STK_ANN(G,L)   41.27 41.23 41.20 41.32 41.24
 TASNEE     2026-11-30  AVG(G,L)       7.07 7.31 7.41 7.67 7.41
+== 2026-12-02 19:46:12
+ADC        2026-12-02  7.13
+ALRAJHI    2026-12-02  61.65
+EMAAR EC   2026-12-02  7.29
+FITAIHI    2026-12-02  2.20
+GACO       2026-12-02  11.64
+SARCO      2026-12-02  46.96
+SEC        2026-12-02  15.70
+SPIMACO    2026-12-02  24.40
+STC        2026-12-02  41.34
+TASNEE     2026-12-02  7.22
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796229978.743932  157652 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796229981.434438  157652 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+E0000 00:00:1796229984.706987  157652 cuda_platform.cc:52] failed call to cuInit: INTERNAL: CUDA error: Failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E0000 00:00:1796229984.885127  157652 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796229984.889066  157652 meta_optimizer.cc:967] remapper failed: NOT_FOUND: Op type not registered '' in binary running on DESKTOP-AMO2025. Make sure the Op and Kernel are registered in the binary running in this process. Note that if you are loading a saved graph which used ops from tf.contrib (e.g. `tf.contrib.resampler`), accessing should be done before importing the graph, as contrib ops are lazily registered when the module is first accessed.
+E0000 00:00:1796229984.890359  157652 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796229984.890571  157652 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+Traceback (most recent call last):
+  File "/home/ahmed/workspace/kfupm/ics619/pipeline/4_forecast.py", line 104, in <module>
+    chosen = ys.inverse_transform(out[t.engine].reshape(-1, 1)).ravel()
+                                  ~~~^^^^^^^^^^
+KeyError: 'STK_ANN(B,G)'
+== 2026-12-02 19:48:32
+ADC        2026-12-02  7.13
+ALRAJHI    2026-12-02  61.65
+EMAAR EC   2026-12-02  7.29
+FITAIHI    2026-12-02  2.20
+GACO       2026-12-02  11.64
+SARCO      2026-12-02  46.96
+SEC        2026-12-02  15.70
+SPIMACO    2026-12-02  24.40
+STC        2026-12-02  41.34
+TASNEE     2026-12-02  7.22
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796230117.734448  158810 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796230120.372431  158810 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+E0000 00:00:1796230123.400988  158810 cuda_platform.cc:52] failed call to cuInit: INTERNAL: CUDA error: Failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E0000 00:00:1796230123.577047  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230123.581075  158810 meta_optimizer.cc:967] remapper failed: NOT_FOUND: Op type not registered '' in binary running on DESKTOP-AMO2025. Make sure the Op and Kernel are registered in the binary running in this process. Note that if you are loading a saved graph which used ops from tf.contrib (e.g. `tf.contrib.resampler`), accessing should be done before importing the graph, as contrib ops are lazily registered when the module is first accessed.
+E0000 00:00:1796230123.582372  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230123.582585  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230124.763825  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230124.769109  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230124.769320  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+WARNING:tensorflow:5 out of the last 5 calls to <function TensorFlowTrainer.make_predict_function.<locals>.one_step_on_data_distributed at 0x7f18dc502020> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+WARNING:tensorflow:6 out of the last 6 calls to <function TensorFlowTrainer.make_predict_function.<locals>.one_step_on_data_distributed at 0x7f18dc57d3a0> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+E0000 00:00:1796230125.884395  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230125.889745  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230125.889959  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230126.996658  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230127.002068  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230127.002283  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230128.113225  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230128.118545  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230128.118779  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230129.228145  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230129.233564  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230129.233783  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230130.345051  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230130.350441  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230130.350658  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230131.458501  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230131.463885  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230131.464100  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230132.568683  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230132.574122  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230132.574338  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230133.686457  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230133.691842  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+E0000 00:00:1796230133.692056  158810 tfg_optimizer_hook.cc:135] tfg_optimizer{any(tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export)} failed: INVALID_ARGUMENT: Node sequential_1/bidirectional_1/backward_simple_rnn_1/while/body/_39/sequential_1/bidirectional_1/backward_simple_rnn_1/while/simple_rnn_cell_1/Relu has an empty op name
+	when importing GraphDef to MLIR module in GrapplerHook
+ADC        2026-12-02  AVG(B,G,L)     7.24 7.42 7.03 7.10 7.85
+ALRAJHI    2026-12-02  AVG(B,L)       61.78 61.62 62.05 61.29 62.36
+EMAAR EC   2026-12-02  B              7.05 7.64 7.60 7.45 8.25
+FITAIHI    2026-12-02  AVG(B,L)       2.20 2.22 2.23 2.20 2.23
+GACO       2026-12-02  AVG(B,G,L)     11.88 11.54 11.66 11.94 11.76
+SARCO      2026-12-02  G              46.75 47.46 46.96 46.82 46.96
+SEC        2026-12-02  L              15.71 15.66 15.71 15.72 15.77
+SPIMACO    2026-12-02  AVG(B,G,L)     24.91 24.73 24.72 24.82 24.75
+STC        2026-12-02  G              41.39 41.34 41.34 41.26 41.36
+TASNEE     2026-12-02  AVG(G,L)       7.24 7.41 7.51 7.84 7.53

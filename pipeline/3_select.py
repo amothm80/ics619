@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Step 3: pick each ticker's engine on validation and report how it did on test.
 
-Engine = the paper model (B, G, L, 4 averages, 12 stacking ensembles) with the lowest validation RMSE.
+Engine = the candidate (B, G, L or one of the 4 averages) with the lowest validation RMSE.
 Test results are reported only, never used to choose. Writes <results>/engines.csv.
 """
 import os, glob, json, argparse
@@ -19,7 +19,7 @@ for path in sorted(glob.glob(f'{results}/*_preds.npz')):
     name = os.path.basename(path)[:-len('_preds.npz')]
     val = pd.read_csv(f'{results}/{name}_val.csv', index_col=0)['RMSE']
     test = pd.read_csv(f'{results}/{name}_test.csv', index_col=0)['RMSE']
-    engine = val[[k in ('B', 'G', 'L') or k.startswith(('AVG', 'STK')) for k in val.index]].idxmin()
+    engine = val[[k in ('B', 'G', 'L') or k.startswith('AVG') for k in val.index]].idxmin()
     p = np.load(path)
     last = p['Naive'][:, 0]                      # Naive forecasts the last close
     moved = p['y_true'][:, -1] != last

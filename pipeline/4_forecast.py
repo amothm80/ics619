@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 4: forecast the next 5 closes for every ticker with all 19 paper engines.
+"""Step 4: forecast the next 5 closes for every ticker with the 7 candidates.
 
 Reads data/prices/ (step 1), <results>/engines.csv (step 3) and each ticker's models (step 2).
 Writes <results>/forecasts.csv: one row per ticker, engine and day ahead, with an 80% range
@@ -27,7 +27,6 @@ START = '2013-06-29'
 # Corporate actions Yahoo has no split record for: symbol -> [(effective date, ratio)]
 MISSING_SPLITS = {6020: [('2017-02-14', 0.6)]}   # GACO 10:6 capital reduction
 COMBOS = {'B,G,L': [0, 1, 2], 'B,G': [0, 1], 'B,L': [0, 2], 'G,L': [1, 2]}
-META = ['ANN', 'GRU', 'LSTM']
 W, H = 5, 5
 
 
@@ -72,7 +71,7 @@ def features(df):
     return X[FEATURES].replace([np.inf, -np.inf], np.nan).dropna()
 
 
-ap = argparse.ArgumentParser(description='Forecast the next 5 closes per ticker with all 19 engines.')
+ap = argparse.ArgumentParser(description='Forecast the next 5 closes per ticker with the 7 candidates.')
 ap.add_argument('--results', default='results_pipeline', help='results folder from steps 2-3 (default: results_pipeline/)')
 ap.add_argument('--data', default='data/prices', help='price CSVs from step 1 (default: data/prices/)')
 args = ap.parse_args()
@@ -91,9 +90,6 @@ for t in pd.read_csv(f'{results}/engines.csv').itertuples():
     out = {k: base[..., i] for i, k in enumerate('BGL')}
     for combo, cols in COMBOS.items():
         out[f'AVG({combo})'] = base[..., cols].mean(axis=-1)
-    for combo, cols in COMBOS.items():
-        for kind in META:
-            out[f'STK_{kind}({combo})'] = load(f'STK_{kind}({combo})').predict(base[..., cols], verbose=0)
 
     # Tadawul trades Sunday to Thursday
     dates = pd.bdate_range(X.index[-1] + pd.Timedelta(days=1), periods=H, freq='C', weekmask='Sun Mon Tue Wed Thu')
