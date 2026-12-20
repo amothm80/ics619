@@ -1,6 +1,6 @@
 # Hand-built pipeline — decisions and findings (for the report)
 
-Running log of the step-by-step reimplementation in `pipeline/pipeline.ipynb`. Ticker for development: ALRAJHI (1120), Kaggle data to 2020-03-05. Split: train ≤ 2015-12-31, val 2016, test 2017-01-01 … 2020-03-05. All choices were made on train/val only and frozen before the test set was used once (see the end of this document).
+Running log of the step-by-step reimplementation in `pipeline.ipynb`. Ticker for development: ALRAJHI (1120), Kaggle data to 2020-03-05. Split: train ≤ 2015-12-31, val 2016, test 2017-01-01 … 2020-03-05. All choices were made on train/val only and frozen before the test set was used once (see the end of this document).
 
 ## Decisions vs. the paper
 
@@ -201,7 +201,7 @@ Trimmed meta-learners (robustness variant, accidentally evaluated first): STK_AN
 
 ## All ten tickers, Kaggle data (test 2017-01-01 … 2020-03-05)
 
-`pipeline/pipeline.py` (trading days), results in `pipeline/results/`. Same frozen setup as the ALRAJHI run (BiRNN-128, GRU-16, LSTM-16, seed 42, full-OOF stacking); unit sizes from ALRAJHI reused for all tickers. 26 models: the 24 above plus the authors' code-faithful RW (paper) and ARIMA (paper), defined in the Yahoo section below.
+`pipeline.py` (trading days), results in `results/`. Same frozen setup as the ALRAJHI run (BiRNN-128, GRU-16, LSTM-16, seed 42, full-OOF stacking); unit sizes from ALRAJHI reused for all tickers. 26 models: the 24 above plus the authors' code-faithful RW (paper) and ARIMA (paper), defined in the Yahoo section below.
 
 **Test RMSE (SAR), all models.** Sorted by mean RMSE relative to naive; "Beat naive" counts stocks with lower RMSE than naive.
 
@@ -276,7 +276,7 @@ Paper's best RMSE per ticker (Table 10, calendar-filled data, not directly compa
 
 ## All ten tickers, Yahoo Finance data (test 2024-01-01 … 2026-10-28)
 
-`pipeline/pipeline_yahoo.py`, results in `pipeline/results_yahoo/`. Same frozen setup as above (BiRNN-128, GRU-16, LSTM-16, seed 42, full-OOF stacking). Only the data changed:
+`pipeline_yahoo.py`, results in `results_yahoo/`. Same frozen setup as above (BiRNN-128, GRU-16, LSTM-16, seed 42, full-OOF stacking). Only the data changed:
 
 | | Kaggle run | Yahoo run |
 |---|---|---|
@@ -373,6 +373,30 @@ Building the Streamlit app, every live download returned an empty table: yfinanc
 
 - **Cause.** Import order. yfinance downloads through `curl_cffi`, which imitates Chrome's TLS handshake using BoringSSL. TensorFlow bundles its own BoringSSL (via gRPC); when TensorFlow is imported first, `curl_cffi` cannot set up the imitation.
 - **Test.** `import yfinance; import tensorflow` then a download works; `import tensorflow; import yfinance` fails with the same error. Reinstalling `curl_cffi` does not help.
-- **Fix.** Import `yfinance` before TensorFlow/Keras in `pipeline_yahoo.py` and `app.py`. Downloads then work inside Streamlit too.
+- **Fix.** Import `yfinance` before TensorFlow/Keras in `pipeline_yahoo.py`. Downloads then work inside Streamlit too. (The current `app.py` no longer downloads: it reads the CSVs that `pipeline/1_fetch.py` and `pipeline/4_forecast.py` write, and `1_fetch.py` does not import TensorFlow.)
 - **Scope.** The v2 run is unaffected (it reads the CSV cache), but any run that downloads, such as `--tickers all`, needs the fix.
 
+
+## App pipeline: per-ticker engines (Dec 2026)
+
+`pipeline/2_train.py` → `3_select.py` → `4_forecast.py`, results in `results_pipeline/`. Same data handling, features, split (train ≤ 2022, val 2023, test 2024 → last fetched day) and base models (BiRNN-128, GRU-16, LSTM-16, seed 42) as `pipeline_yahoo.py`, but only seven candidates: B, G, L and the four averages. Stacking and the baselines were dropped from the app line because stacking was unstable on validation and no learned model beat naive (sections above). The 26-model version is kept in `pipeline/full/`.
+
+Each ticker's engine is the candidate with the lowest validation RMSE. Test is reported only. Run of 2026-12-19, prices to 2026-12-17 (673 test windows for ADC). "vs naive" is the engine's test RMSE relative to the last close, so positive means worse. "Direction" is day-5 up/down accuracy over windows where the price moved.
+
+| Ticker | Engine | Val RMSE | Val naive | Test RMSE | Test naive | vs naive | Direction |
+|---|---|---|---|---|---|---|---|
+| ADC | AVG(B,G,L) | 0.520 | 0.504 | 0.760 | 0.726 | +4.6% | 55% |
+| ALRAJHI | AVG(B,L) | 1.269 | 1.180 | 1.377 | 1.355 | +1.6% | 53% |
+| EMAAR EC | B | 0.585 | 0.573 | 0.570 | 0.491 | +15.9% | 39% |
+| FITAIHI | AVG(B,L) | 0.119 | 0.118 | 0.117 | 0.116 | +1.1% | 53% |
+| GACO | AVG(B,G,L) | 0.938 | 0.881 | 0.548 | 0.481 | +13.9% | 49% |
+| SARCO | G | 2.228 | 2.159 | 2.053 | 1.945 | +5.5% | 55% |
+| SEC | L | 0.472 | 0.471 | 0.356 | 0.355 | +0.3% | 54% |
+| SPIMACO | AVG(B,G,L) | 1.654 | 1.675 | 1.159 | 1.130 | +2.6% | 49% |
+| STC | G | 0.922 | 0.903 | 0.710 | 0.700 | +1.4% | 50% |
+| TASNEE | AVG(G,L) | 0.355 | 0.358 | 0.347 | 0.295 | +17.9% | 44% |
+
+- No engine beats naive on test (mean +6.5%). On validation, naive already beats the chosen engine for 8 of 10 tickers. Naive is not a candidate, so the engine is "the best deep-learning model for the ticker", not "the best forecaster".
+- Day-5 direction accuracy is 39–55%, which is no better than a coin flip.
+- Averages win the selection on 6 of 10 tickers, in line with the paper's ranking of averaging ensembles over single models.
+- The app's 80% range comes from each engine's per-day test errors (10th and 90th percentiles). The test set is used to describe the engine, never to choose it.

@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = f'{HERE}/results_pipeline'   # steps 3-4 output; becomes results_pipeline/ once step 2 is rerun
+RESULTS = f'{HERE}/results_pipeline'   # output of pipeline/ steps 3-4
 PRICES = f'{HERE}/data/prices'
 
 st.set_page_config(page_title='Tadawul Forecaster', layout='wide')
@@ -48,7 +48,7 @@ c = st.columns(4)
 c[0].metric(f'Last close ({last_date:%d %b})', f'{last:.2f} SAR')
 c[1].metric(f'Day 1 ({d1.date:%d %b})', f'{d1.forecast:.2f} SAR', f'{d1.forecast / last - 1:+.1%}')
 c[2].metric(f'Day 5 ({d5.date:%d %b})', f'{d5.forecast:.2f} SAR', f'{d5.forecast / last - 1:+.1%}')
-c[3].metric('Engine', t.engine, help=f'Lowest validation RMSE of 19 paper models. On the test period its RMSE '
+c[3].metric('Engine', t.engine, help=f'Lowest validation RMSE of the 7 candidates (B, G, L and their 4 averages). On the test period its RMSE '
                                      f'was {-t.test_skill:+.1%} vs Naive (last close).')
 st.plotly_chart(fig, use_container_width=True)
 st.dataframe(pd.DataFrame({'date': fc['date'].dt.date, 'forecast (SAR)': fc['forecast'].round(2),

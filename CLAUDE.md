@@ -14,7 +14,7 @@
 - Python, pandas, NumPy, pandas-ta, scikit-learn, TensorFlow/Keras.
 - Prefer small, single-purpose modules and functions over large notebooks.
 - Fix random seeds. Save every fitted artifact (scalers, feature order, models, config) together per ticker.
-- Never let validation or test data influence any fitted step (feature selection, scaling, model/unit selection, early stopping, meta-learner).
+- Never let test data influence any fitted step or choice (feature selection, scaling, model/unit/engine selection, early stopping, meta-learner). Fit on train only. Validation is used only for early stopping and for model, unit and engine selection.
 - Every script builds its data and results paths from `HERE = os.path.dirname(os.path.abspath(__file__))`, so it runs from any working directory.
 - Import `yfinance` before TensorFlow/Keras. TensorFlow's bundled BoringSSL breaks `curl_cffi`, and Yahoo downloads then come back empty (see `findings.md`).
 
@@ -23,12 +23,22 @@
 |---|---|
 | `pipeline.py` | Kaggle reproduction run on the paper's data and period. **Frozen: do not change it.** Writes `results/`. |
 | `pipeline_yahoo.py` | Same framework on Yahoo `<symbol>.SR` data (from 2013-06-29; train ≤ 2022, val 2023, test 2024 → yesterday). Active line of work. Arguments `--tickers` (default: the ten paper tickers) and `--out` (default `results_yahoo/`). Saves every trained model, both scalers and `config.json` per ticker in `<out>/models/<TICKER>/`. Importing it runs nothing, so the app can reuse its functions. |
+| `pipeline/1_fetch.py` | App step 1: downloads Yahoo prices into `data/prices/<symbol>.SR.csv`. |
+| `pipeline/2_train.py` | App step 2: trains B, G and L per ticker (the 7 candidates are B, G, L and the 4 averages). Writes `results_pipeline/` and `results_pipeline/models/<TICKER>/`. |
+| `pipeline/3_select.py` | App step 3: picks each ticker's engine on validation RMSE and reports test. Writes `results_pipeline/engines.csv`. |
+| `pipeline/4_forecast.py` | App step 4: forecasts the next 5 closes with the saved models. Writes `results_pipeline/forecasts.csv`. |
+| `pipeline/full/` | Steps 2 to 4 with all 19 paper models as candidates. Reference only. |
+| `app.py` | Streamlit app (deployed on Streamlit Cloud). Reads only `engines.csv`, `forecasts.csv` and `data/prices/`. |
+| `run_train.sh`, `run_daily.sh`, `run_app.sh` | Steps 2-4; daily steps 1 and 4 (cron); start the app. |
+| `time_app.py` | Times the app's page load and ticker switch with Playwright. |
 | `rankings_per_day.py` | Wilcoxon win/loss ranking per forecast day from `<results_dir>/*_preds.npz` (default `results/`). |
-| `commands` | Runs the three scripts in order, from the repo root. |
+| `commands` | Runs the three research scripts in order, from the repo root. |
 | `*.ipynb` | Step-by-step notebooks the scripts came from. |
 | `findings.md` | Decisions vs. the paper and per-step findings, for the report. |
-| `data/` | `Tadawul_stcks.csv` (Kaggle) and the `yfinance/` cache. Git-ignored. |
+| `data/` | `Tadawul_stcks.csv` (Kaggle) and the `yfinance/` cache, both git-ignored. `prices/` (app prices) and `daily.log` are tracked. |
 | `results/`, `results_yahoo/` | Per-ticker `_val.csv`, `_test.csv`, `_winloss.csv`, `_preds.npz` (test forecasts in SAR, not models), plus the `wilcoxon_per_day_*.csv` rankings. Yahoo runs also hold `models/<TICKER>/` (git-ignored). |
+| `results_pipeline/` | App results: the same per-ticker files for the 7 candidates, plus `engines.csv` and `forecasts.csv` (tracked) and `models/` (git-ignored). |
+| `requirements.txt`, `requirements-pipeline.txt` | App-only packages; full pinned training environment. |
 | `_archive/` | Old modular pipeline, change-target pipeline, artifacts and `final_model/`. Reference only. Git-ignored. |
 
 `README.md` documents each script and its arguments.
@@ -129,9 +139,11 @@ Follow the **paper's** protocol unless deliberately running a "code-faithful" co
 - **Data source.** Yahoo Finance (`<symbol>.SR`, via `yfinance`). The paper period was first replicated on Kaggle data (`pipeline.py`, now frozen). The up-to-date run is `pipeline_yahoo.py`.
 - **Base-model unit sizes.** Baamer & Aljamaan (2025) is still not in hand. Units come from a validation sweep over {16, 32, 64, 128, 256} × seeds 1–3: BiRNN-128, GRU-16, LSTM-16 (see `findings.md`).
 - **App stack.** Streamlit. Each ticker gets its own engine (the model chosen for that ticker), not one model for all tickers.
+- **Engine selection.** `pipeline/3_select.py` picks each ticker's engine from the 7 candidates on validation RMSE and reports test only. No engine beats naive on test (see `findings.md`, Dec 2026).
 - **Model artifacts.** `pipeline_yahoo.py` saves all models per ticker; the engine is picked afterwards from the validation results. A rerun with the same cached data reproduces the earlier forecasts exactly (op determinism on).
 
 ### Open questions
 - **More tickers.** Extend `--tickers` to all 200+ TASI symbols in `data/tasi_symbols.csv` (planned: `--tickers all`, keeping the ten as the default). About 13 MB and ~13 min per ticker.
-- **Engine selection.** A script that picks each ticker's engine on validation results and confirms it on test.
+- **Naive as a candidate.** Naive beats the chosen engine on validation for 8 of 10 tickers. Decide whether naive or RW drift should be a candidate, or whether the app should state that the engine is the best deep-learning model only.
+- **Shared code.** `load_ticker`, `features` and the constants are copied in `pipeline/2_train.py`, `4_forecast.py`, `pipeline/full/` and `pipeline_yahoo.py`. Any change must be made in every copy.
 - **Deployment models.** Keep the models trained to 2022 for the app, or refit on all data. The models trained to 2022 are enough for the R5 prototype.

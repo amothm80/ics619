@@ -10,15 +10,24 @@ source .venv/bin/activate
 
 Packages used: pandas, NumPy, pandas-ta-classic, scikit-learn, TensorFlow/Keras, statsmodels, XGBoost, SciPy, yfinance, matplotlib.
 
+- `requirements-pipeline.txt`: the full, pinned training environment (Linux, includes CUDA wheels).
+- `requirements.txt`: only what the Streamlit app needs (streamlit, pandas, plotly). Streamlit Cloud and `.devcontainer/` install this one.
+
 Data:
+- `data/prices/<symbol>.SR.csv`: Yahoo daily history written by `pipeline/1_fetch.py`. Tracked in git (whitelisted in `.gitignore`), because the deployed app reads it.
 - `data/Tadawul_stcks.csv`: Kaggle "Saudi Stock Exchange (Tadawul)" (`salwaalzahrani/saudi-stock-exchange-tadawul`). Download it by hand. `pipeline.py` needs it.
 - `data/yfinance/<symbol>.SR.csv`: Yahoo Finance daily history. `pipeline_yahoo.py` downloads a symbol's file the first time it is needed, then reads the cache.
 
-`data/` and `*.csv` are git-ignored.
+`data/` and `*.csv` are git-ignored, except `data/prices/*.csv`, `results_pipeline/engines.csv` and `results_pipeline/forecasts.csv`.
 
-## Run everything
+## Two lines of work
 
-`commands` runs the three scripts in order. Run it from the repo root:
+1. **Research (paper replication).** `pipeline.py`, `pipeline_yahoo.py` and `rankings_per_day.py`. All 26 models, metrics and Wilcoxon rankings, for the report.
+2. **App.** `pipeline/1_fetch.py` → `2_train.py` → `3_select.py` → `4_forecast.py`, then `app.py`. Seven candidates per ticker, one engine each, and a daily 5-day forecast.
+
+## Run the research scripts
+
+`commands` runs them in order. Run it from the repo root:
 
 ```bash
 python pipeline.py ; python pipeline_yahoo.py ; \
@@ -34,6 +43,13 @@ Every script builds its paths from its own folder, so it runs from any working d
 | `pipeline.py` | none | `data/Tadawul_stcks.csv` | `results/<TICKER>_{val,test,winloss}.csv`, `results/<TICKER>_preds.npz` |
 | `pipeline_yahoo.py` | `[--tickers NAME ...] [--out DIR]` | `data/yfinance/<symbol>.SR.csv` (downloaded if missing) | `<out>/<TICKER>_{val,test,winloss}.csv`, `<out>/<TICKER>_preds.npz`, `<out>/models/<TICKER>/` |
 | `rankings_per_day.py` | `[results_dir]` (default `results/` next to the script) | `<results_dir>/*_preds.npz` | `<results_dir>/wilcoxon_per_day_pairs.csv`, `<results_dir>/wilcoxon_per_day_ranking.csv` |
+
+| `pipeline/1_fetch.py` | `[--tickers NAME ...] [--out DIR]` | Yahoo Finance | `data/prices/<symbol>.SR.csv` |
+| `pipeline/2_train.py` | `[--tickers NAME ...] [--data DIR] [--out DIR]` | `data/prices/` | `results_pipeline/<TICKER>_{val,test}.csv`, `_preds.npz`, `models/<TICKER>/` |
+| `pipeline/3_select.py` | `[--results DIR]` | `results_pipeline/` | `results_pipeline/engines.csv` |
+| `pipeline/4_forecast.py` | `[--results DIR] [--data DIR]` | `data/prices/`, `results_pipeline/` | `results_pipeline/forecasts.csv` |
+| `app.py` | none (`streamlit run app.py`) | `results_pipeline/{engines,forecasts}.csv`, `data/prices/` | — |
+| `time_app.py` | `[URL] [N]` | the running app | timings on stdout |
 
 ### `pipeline.py`: Kaggle reproduction (frozen)
 
@@ -120,6 +136,76 @@ Outputs:
 
 It exits with an error if the folder has no `*_preds.npz` files.
 
+## App pipeline: `pipeline/` and `app.py`
+
+Four small steps. Every step builds its paths from the repo root (the folder above `pipeline/`), so relative arguments such as `--out` are read from there. All take `--help`.
+
+```bash
+./run_train.sh            # steps 2-4: train (skips done tickers), select, forecast
+./run_daily.sh            # steps 1 and 4: fetch prices, forecast with the saved models
+./run_app.sh              # streamlit run app.py --server.headless true
+```
+
+`run_train.sh` accepts ticker names (`./run_train.sh ADC "EMAAR EC"`) and appends to `results_pipeline/train.log`. `run_daily.sh` appends to `data/daily.log` and is meant for cron after the Tadawul close (Sunday to Thursday, 18:00). Both call `.venv/bin/python`.
+
+### `pipeline/1_fetch.py`: download prices
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--tickers NAME ...` | the ten paper tickers | Trading names to download. |
+| `--out DIR` | `data/prices/` | Folder for the CSVs. |
+
+Downloads the full Yahoo history of `<symbol>.SR` and overwrites `<out>/<symbol>.SR.csv`. Before 16:00 Riyadh time, today's bar is dropped, because it still holds the live price. If Yahoo has not yet published the last session's close, it is taken from `fast_info`. A ticker that fails keeps its old file. The script exits with 1 if any ticker failed.
+
+### `pipeline/2_train.py`: train the base models
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--tickers NAME ...` | the ten paper tickers | Trading names to train. |
+| `--data DIR` | `data/prices/` | Price CSVs from step 1. |
+| `--out DIR` | `results_pipeline/` | Results folder. |
+
+Same data handling, 34 features, split (train ≤ 2022, val 2023, test 2024 → last day in the CSVs), train-only scalers, windows and training setup as `pipeline_yahoo.py`. Only BiRNN-128, GRU-16 and LSTM-16 are trained. The seven candidates are B, G, L and the four averages AVG(B,G,L), AVG(B,G), AVG(B,L) and AVG(G,L). `Naive` (the last close) is scored too, but only for reference.
+
+Outputs: `<TICKER>_val.csv` and `<TICKER>_test.csv` (MAE, MSE, RMSE, MRE in SAR), `<TICKER>_preds.npz` (test forecasts in SAR), and `models/<TICKER>/` with `B.keras`, `G.keras`, `L.keras`, `x_scaler.joblib`, `y_scaler.joblib` and `config.json`. A ticker whose `_preds.npz` exists is skipped. Delete it to retrain.
+
+### `pipeline/3_select.py`: pick each ticker's engine
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--results DIR` | `results_pipeline/` | Results folder from step 2. |
+
+The engine is the candidate with the lowest validation RMSE. Test results are reported, never used to choose. Writes `engines.csv`: `ticker, symbol, engine, val_rmse, val_rmse_naive, test_rmse, test_rmse_naive, test_skill` (1 − engine/naive test RMSE, so negative means worse than naive), and `test_direction_d5` (day-5 up/down accuracy where the price moved).
+
+### `pipeline/4_forecast.py`: forecast the next 5 trading days
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--results DIR` | `results_pipeline/` | Folder with `engines.csv` and `models/`. |
+| `--data DIR` | `data/prices/` | Price CSVs from step 1. |
+
+Rebuilds the features from the latest prices and forecasts the next 5 closes with all seven candidates. Runs on the CPU. Writes `forecasts.csv`, one row per ticker, candidate and day: `ticker, symbol, engine, chosen, last_date, last_close, day, date, forecast, low, high`. `chosen` marks the ticker's engine. `low` and `high` are an 80% range from the candidate's per-day test errors. Dates follow the Sunday-to-Thursday week and ignore public holidays.
+
+### `pipeline/full/`
+
+The same three steps (2 to 4) with all 19 paper models as candidates: the 7 above plus the 12 stacking ensembles, and the baselines in `2_train.py`. Kept for reference. Note: these scripts set their root to `pipeline/`, not the repo root, so give `--data` and `--out`/`--results` as absolute paths.
+
+### `app.py`: Streamlit app
+
+```bash
+streamlit run app.py
+```
+
+Reads only `results_pipeline/engines.csv`, `results_pipeline/forecasts.csv` and `data/prices/`, so it needs no models or TensorFlow. Deployed on Streamlit Cloud with `requirements.txt`. The sidebar lists the tickers and a history range (1M, 3M, 6M, 1Y). The page shows the last close, the day-1 and day-5 forecasts of the ticker's engine, a chart with the 80% range, and a table of the five forecasts.
+
+### `time_app.py`: time the app
+
+```bash
+python time_app.py [URL] [N]
+```
+
+Opens the app `N` times (default 10) in a fresh headless Chromium context and times the page load until the chart appears, then a switch to EMAAR EC. Default URL: the Streamlit Cloud deployment.
+
 ## Notebooks
 
-`pipeline.ipynb`, `pipeline_new.ipynb` and `pipeline_yahoo.ipynb` are the step-by-step notebooks the scripts came from. They hold the per-step checks and sweeps behind `findings.md`.
+`pipeline.ipynb` and `pipeline_yahoo.ipynb` are the step-by-step notebooks the research scripts came from. They hold the per-step checks and sweeps behind `findings.md`.
