@@ -25,7 +25,7 @@ warnings.filterwarnings('ignore')
 tf.get_logger().setLevel('ERROR')
 tf.config.experimental.enable_op_determinism()
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root
 SYMBOLS = {'ADC': 2140, 'ALRAJHI': 1120, 'EMAAR EC': 4220, 'FITAIHI': 4180, 'GACO': 6020,
            'SARCO': 2030, 'SEC': 5110, 'SPIMACO': 2070, 'STC': 7010, 'TASNEE': 2060}
 FEATURES = ['open', 'high', 'low', 'close',

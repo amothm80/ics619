@@ -188,7 +188,7 @@ Rebuilds the features from the latest prices and forecasts the next 5 closes wit
 
 ### `pipeline/full/`
 
-The same three steps (2 to 4) with all 19 paper models as candidates: the 7 above plus the 12 stacking ensembles, and the baselines in `2_train.py`. Kept for reference. Note: these scripts set their root to `pipeline/`, not the repo root, so give `--data` and `--out`/`--results` as absolute paths.
+The same three steps (2 to 4) with all 19 paper models as candidates: the 7 above plus the 12 stacking ensembles, and the baselines in `2_train.py`. Kept for reference. Their defaults are the same as the main scripts (repo root, `results_pipeline/`), so pass another `--out`/`--results` folder to keep the two runs apart.
 
 ### `app.py`: Streamlit app
 

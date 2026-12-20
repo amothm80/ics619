@@ -8,7 +8,7 @@ import os, glob, json, argparse
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root
 
 ap = argparse.ArgumentParser(description='Pick each ticker\'s engine on validation RMSE.')
 ap.add_argument('--results', default='results_pipeline', help='results folder from step 2 (default: results_pipeline/)')
