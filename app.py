@@ -32,8 +32,6 @@ hist = close[last_date - pd.DateOffset(months=months):]
 
 fig = go.Figure([
     go.Scatter(x=hist.index, y=hist, name='Close'),
-    go.Scatter(x=[*fc['date'], *fc['date'][::-1]], y=[*fc['high'], *fc['low'][::-1]], fill='toself',
-               mode='lines', line_width=0, opacity=0.25, name='Likely range (80%)', hoverinfo='skip'),
     go.Scatter(x=[last_date, *fc['date']], y=[last, *fc['forecast']], name='Forecast',
                mode='lines+markers', line_dash='dash'),
 ])
