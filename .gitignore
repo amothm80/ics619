@@ -12,6 +12,7 @@ runs
 .mcp.json
 env
 _archive/
+_archive_old/
 *.zip
 
 !results_pipeline/
