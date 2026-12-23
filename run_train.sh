@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 {
   echo "== $(date '+%F %T')"
-  .venv/bin/python pipeline/2_train.py ${@:+--tickers "$@"}
-  .venv/bin/python pipeline/3_select.py
-  .venv/bin/python pipeline/4_forecast.py
+  ~/workspace/kfupm/ics619/.venv/bin/python pipeline/2_train.py ${@:+--tickers "$@"}
+  ~/workspace/kfupm/ics619/.venv/bin/python pipeline/3_select.py
+  ~/workspace/kfupm/ics619/.venv/bin/python pipeline/4_forecast.py
 } 2>&1 | tee -a results_pipeline/train.log

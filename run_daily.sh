@@ -7,6 +7,6 @@ cd "$(dirname "$0")"
 {
   echo "== $(date '+%F %T')"
   # A ticker that fails to download keeps its previous prices, so the others still get forecast
-  .venv/bin/python pipeline/1_fetch.py || echo "fetch: some tickers failed, see above"
-  .venv/bin/python pipeline/4_forecast.py
+  ~/workspace/kfupm/ics619/.venv/bin/python pipeline/1_fetch.py || echo "fetch: some tickers failed, see above"
+  ~/workspace/kfupm/ics619/.venv/bin/python pipeline/4_forecast.py
 } 2>&1 | tee -a data/daily.log
