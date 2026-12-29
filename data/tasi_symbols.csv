@@ -1,0 +1,215 @@
+code,name,sector
+2030,SARCO,Energy
+2222,SAUDI ARAMCO,Energy
+2380,PETRO RABIGH,Energy
+2381,ARABIAN DRILLING,Energy
+2382,ADES,Energy
+4030,BAHRI,Energy
+4200,ALDREES,Energy
+1201,TAKWEEN,Materials
+1202,MEPCO,Materials
+1210,BCI,Materials
+1211,MAADEN,Materials
+1301,ASLAK,Materials
+1304,ALYAMAMAH STEEL,Materials
+1320,SSP,Materials
+1321,EAST PIPES,Materials
+1322,AMAK,Materials
+2001,CHEMANOL,Materials
+2010,SABIC,Materials
+2020,SABIC AGRI-NUTRIENTS,Materials
+2060,TASNEE,Materials
+2090,NGC,Materials
+2150,ZOUJAJ,Materials
+2170,ALUJAIN,Materials
+2180,FIPCO,Materials
+2200,APC,Materials
+2210,NAMA CHEMICALS,Materials
+2220,MAADANIYAH,Materials
+2223,LUBEREF,Materials
+2240,ZAMIL INDUST,Materials
+2250,SIIG,Materials
+2290,YANSAB,Materials
+2300,SPM,Materials
+2310,SIPCHEM,Materials
+2330,ADVANCED,Materials
+2350,SAUDI KAYAN,Materials
+2360,SVCP,Materials
+3001,HCC,Materials
+3002,NAJRAN CEMENT,Materials
+3003,CITY CEMENT,Materials
+3004,NORTHERN CEMENT,Materials
+3005,UACC,Materials
+3007,OASIS,Materials
+3008,ALKATHIRI,Materials
+3010,ACC,Materials
+3020,YSCC,Materials
+3030,SAUDI CEMENT,Materials
+3040,QACCO,Materials
+3050,SPCC,Materials
+3060,YCC,Materials
+3080,EPCCO,Materials
+3090,TCC,Materials
+3091,JOUF CEMENT,Materials
+3092,RIYADH CEMENT,Materials
+1212,ASTRA INDUSTRIAL,Capital Goods
+1214,SHAKER,Capital Goods
+1302,BAWAN,Capital Goods
+1303,EIC,Capital Goods
+2040,SAUDI CERAMICS,Capital Goods
+2110,SAUDI CABLE,Capital Goods
+2160,AMIANTIT,Capital Goods
+2320,ALBABTAIN,Capital Goods
+2370,MESC,Capital Goods
+4110,BATIC,Capital Goods
+4140,SIECO,Capital Goods
+4141,ALOMRAN,Capital Goods
+4142,RIYADH CABLES,Capital Goods
+1831,MAHARAH,Commercial & Professional Svcs
+1832,SADR,Commercial & Professional Svcs
+1833,ALMAWARID,Commercial & Professional Svcs
+4270,SPPC,Commercial & Professional Svcs
+6004,CATRION,Commercial & Professional Svcs
+2190,SISCO HOLDING,Transportation
+4031,SGS,Transportation
+4040,SAPTCO,Transportation
+4260,BUDGET SAUDI,Transportation
+4261,THEEB,Transportation
+4262,LUMI,Transportation
+4263,SAL,Transportation
+1213,NASEEJ,Consumer Durables & Apparel
+2130,SIDC,Consumer Durables & Apparel
+2340,ALABDULLATIF,Consumer Durables & Apparel
+4011,LAZURDE,Consumer Durables & Apparel
+4012,ALASEEL,Consumer Durables & Apparel
+4180,FITAIHI GROUP,Consumer Durables & Apparel
+1810,SEERA,Consumer Services
+1820,ALHOKAIR GROUP,Consumer Services
+1830,FITNESS TIME,Consumer Services
+4170,TECO,Consumer Services
+4290,ALKHALEEJ TRNG,Consumer Services
+4291,NCLE,Consumer Services
+4292,ATAA,Consumer Services
+6002,HERFY FOODS,Consumer Services
+6012,RAYDAN,Consumer Services
+6013,DWF,Consumer Services
+6014,ALAMAR,Consumer Services
+6015,AMERICANA,Consumer Services
+4070,TAPRCO,Media and Entertainment
+4071,ALARABIA,Media and Entertainment
+4072,MBC GROUP,Media and Entertainment
+4210,SRMG,Media and Entertainment
+4003,EXTRA,Consumer Discretionary Distribution & Retail
+4008,SACO,Consumer Discretionary Distribution & Retail
+4050,SASCO,Consumer Discretionary Distribution & Retail
+4051,BAAZEEM,Consumer Discretionary Distribution & Retail
+4190,JARIR,Consumer Discretionary Distribution & Retail
+4191,ABO MOATI,Consumer Discretionary Distribution & Retail
+4192,ALSAIF GALLERY,Consumer Discretionary Distribution & Retail
+4240,CENOMI RETAIL,Consumer Discretionary Distribution & Retail
+4001,A.OTHAIM MARKET,Consumer Staples Distribution & Retail
+4006,FARM SUPERSTORES,Consumer Staples Distribution & Retail
+4061,ANAAM HOLDING,Consumer Staples Distribution & Retail
+4160,THIMAR,Consumer Staples Distribution & Retail
+4161,BINDAWOOD,Consumer Staples Distribution & Retail
+4162,ALMUNAJEM,Consumer Staples Distribution & Retail
+4163,ALDAWAA,Consumer Staples Distribution & Retail
+4164,NAHDI,Consumer Staples Distribution & Retail
+2050,SAVOLA GROUP,Food & Beverages
+2100,WAFRAH,Food & Beverages
+2270,SADAFCO,Food & Beverages
+2280,ALMARAI,Food & Beverages
+2281,TANMIAH,Food & Beverages
+2282,NAQI,Food & Beverages
+2283,FIRST MILLS,Food & Beverages
+4080,SINAD HOLDING,Food & Beverages
+6001,HB,Food & Beverages
+6010,NADEC,Food & Beverages
+6020,GACO,Food & Beverages
+6040,TADCO,Food & Beverages
+6050,SFICO,Food & Beverages
+6060,SHARQIYAH DEV,Food & Beverages
+6070,ALJOUF,Food & Beverages
+6090,JAZADCO,Food & Beverages
+2140,AYYAN,Health Care Equipment & Svcs
+2230,CHEMICAL,Health Care Equipment & Svcs
+4002,MOUWASAT,Health Care Equipment & Svcs
+4004,DALLAH HEALTH,Health Care Equipment & Svcs
+4005,CARE,Health Care Equipment & Svcs
+4007,ALHAMMADI,Health Care Equipment & Svcs
+4009,SAUDI GERMAN HEALTH,Health Care Equipment & Svcs
+4013,SULAIMAN ALHABIB,Health Care Equipment & Svcs
+4014,EQUIPMENT HOUSE,Health Care Equipment & Svcs
+2070,SPIMACO,"Pharma, Biotech & Life Science"
+4015,JAMJOOM PHARMA,"Pharma, Biotech & Life Science"
+1010,RIBL,Banks
+1020,BJAZ,Banks
+1030,SAIB,Banks
+1050,BSFR,Banks
+1060,SAB,Banks
+1080,ANB,Banks
+1120,ALRAJHI,Banks
+1140,ALBILAD,Banks
+1150,ALINMA,Banks
+1180,SNB,Banks
+1111,TADAWUL GROUP,Financial Services
+1182,AMLAK,Financial Services
+1183,SHL,Financial Services
+2120,SAIC,Financial Services
+4081,NAYIFAT,Financial Services
+4082,MRNA,Financial Services
+4130,ALBAHA,Financial Services
+4280,KINGDOM,Financial Services
+8010,TAWUNIYA,Insurance
+8012,JAZIRA TAKAFUL,Insurance
+8020,MALATH INSURANCE,Insurance
+8030,MEDGULF,Insurance
+8040,ALLIANZ SF,Insurance
+8050,SALAMA,Insurance
+8060,WALAA,Insurance
+8070,ARABIAN SHIELD,Insurance
+8100,SAICO,Insurance
+8120,GULF UNION ALAHLIA,Insurance
+8150,ACIG,Insurance
+8160,AICC,Insurance
+8170,ALETIHAD,Insurance
+8180,ALSAGR INSURANCE,Insurance
+8190,UCA,Insurance
+8200,SAUDI RE,Insurance
+8210,BUPA ARABIA,Insurance
+8230,ALRAJHI TAKAFUL,Insurance
+8240,CHUBB,Insurance
+8250,GIG,Insurance
+8260,GULF GENERAL,Insurance
+8270,BURUJ,Insurance
+8280,LIVA,Insurance
+8300,WATANIYA,Insurance
+8310,AMANA INSURANCE,Insurance
+8311,ENAYA,Insurance
+7200,MIS,Software & Services
+7201,ARAB SEA,Software & Services
+7202,SOLUTIONS,Software & Services
+7203,ELM,Software & Services
+7204,2P,Software & Services
+7010,STC,Telecommunication Services
+7020,ETIHAD ETISALAT,Telecommunication Services
+7030,ZAIN KSA,Telecommunication Services
+7040,ATHEEB TELECOM,Telecommunication Services
+2080,GASCO,Utilities
+2081,AWPT,Utilities
+2082,ACWA POWER,Utilities
+2083,MARAFIQ,Utilities
+5110,SAUDI ELECTRICITY,Utilities
+4020,ALAKARIA,Real Estate Mgmt & Dev't
+4090,TAIBA,Real Estate Mgmt & Dev't
+4100,MCDC,Real Estate Mgmt & Dev't
+4150,ARDCO,Real Estate Mgmt & Dev't
+4220,EMAAR EC,Real Estate Mgmt & Dev't
+4230,RED SEA,Real Estate Mgmt & Dev't
+4250,JABAL OMAR,Real Estate Mgmt & Dev't
+4300,DAR ALARKAN,Real Estate Mgmt & Dev't
+4310,KEC,Real Estate Mgmt & Dev't
+4320,ALANDALUS,Real Estate Mgmt & Dev't
+4321,CENOMI CENTERS,Real Estate Mgmt & Dev't
+4322,RETAL,Real Estate Mgmt & Dev't
+4323,SUMOU,Real Estate Mgmt & Dev't

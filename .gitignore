@@ -1,0 +1,14 @@
+.venv
+__pycache__
+.claude
+.mcp.json
+env
+.env
+*.log
+*.npz
+*.csv
+models
+!data/tasi_symbols.csv
+!results_pipeline/engines.csv
+!results_pipeline/forecasts.csv
+!results_pipeline/versions/in_use.csv
