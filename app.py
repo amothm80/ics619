@@ -1,54 +1,84 @@
+"""Show the 5-day price forecast of each stock. The app only reads saved forecasts; it does not run any model."""
 import os
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = f'{HERE}/results_pipeline'   # steps 3-4 output; becomes results_pipeline/ once step 2 is rerun
-PRICES = f'{HERE}/data/prices'
+ROOT = os.path.dirname(os.path.abspath(__file__))
+HISTORY_MONTHS = {'1M': 1, '3M': 3, '6M': 6, '1Y': 12}
+
+
+def select_stock(stocks):
+    """Show one sidebar button per stock and return the selected stock."""
+    if 'stock' not in st.session_state:
+        st.session_state.stock = stocks.index[0]
+    for name in stocks.index:
+        symbol = stocks.loc[name, 'symbol']
+        if name == st.session_state.stock:
+            button_type = 'primary'
+        else:
+            button_type = 'secondary'
+        clicked = st.sidebar.button(f'{name} ({symbol})', key=name, width='stretch', type=button_type)
+        if clicked:
+            st.session_state.stock = name
+            st.rerun()
+    return st.session_state.stock
+
+
+def load_history(symbol, last_date, months):
+    """Return the closing prices of the last months, up to the forecast's last date."""
+    prices = pd.read_csv(f'{ROOT}/data/prices/{symbol}.SR.csv', parse_dates=['date'], index_col='date')
+    prices = prices[prices['Volume'] > 0]
+    closes = prices['Close'].dropna()
+    first_date = last_date - pd.DateOffset(months=months)
+    return closes.loc[first_date:last_date]
+
+
+def draw_chart(history, forecast, last_date, last_close):
+    """Draw the past closes followed by the forecast."""
+    forecast_dates = [last_date] + list(forecast['date'])
+    forecast_prices = [last_close] + list(forecast['forecast'])
+    chart = go.Figure()
+    chart.add_scatter(x=history.index, y=history, name='Close')
+    chart.add_scatter(x=forecast_dates, y=forecast_prices, name='Forecast', mode='lines+markers', line_dash='dash')
+    chart.add_vline(x=last_date, line_dash='dot', opacity=0.5)
+    chart.update_xaxes(rangebreaks=[{'bounds': ['fri', 'sun']}])
+    chart.update_layout(height=450, hovermode='x unified', yaxis_title='SAR', legend_orientation='h',
+                        margin={'t': 30, 'b': 10})
+    st.plotly_chart(chart, width='stretch')
+
+
+def show_day(box, day):
+    """Show the forecast of one day and its change from the last close."""
+    box.metric(f'Day {day["day"]} ({day["date"]:%d %b})', f'{day["forecast"]:.2f} SAR', f'{day["change"]:+.1%}')
+
 
 st.set_page_config(page_title='Tadawul Forecaster', layout='wide')
-engines = pd.read_csv(f'{RESULTS}/engines.csv').set_index('ticker')
-forecasts = pd.read_csv(f'{RESULTS}/forecasts.csv', parse_dates=['date', 'last_date'])
+stocks = pd.read_csv(f'{ROOT}/results_pipeline/engines.csv', index_col='ticker')
+forecasts = pd.read_csv(f'{ROOT}/results_pipeline/forecasts.csv', parse_dates=['date', 'last_date'])
 
-if 'name' not in st.session_state:
-    st.session_state.name = engines.index[0]
-for n, sym in engines['symbol'].items():
-    if st.sidebar.button(f'{n} ({sym})', key=n, use_container_width=True,
-                         type='primary' if n == st.session_state.name else 'secondary'):
-        st.session_state.name = n
-        st.rerun()   # redraw so the highlight moves to the clicked ticker
-name = st.session_state.name
-months = {'1M': 1, '3M': 3, '6M': 6, '1Y': 12}[
-    st.sidebar.radio('History', ['1M', '3M', '6M', '1Y'], index=1, horizontal=True)]
+name = select_stock(stocks)
+period = st.sidebar.radio('History', list(HISTORY_MONTHS), index=1, horizontal=True)
 
-t = engines.loc[name]
-fc = forecasts[(forecasts['ticker'] == name) & forecasts['chosen']]
-last_date, last = fc['last_date'].iloc[0], fc['last_close'].iloc[0]
-prices = pd.read_csv(f'{PRICES}/{t.symbol}.SR.csv', parse_dates=['date']).set_index('date')
-# Same rows as the forecast used: traded days with a final close, up to the forecast's last date
-close = prices.loc[(prices['Volume'] > 0) & prices['Close'].notna(), 'Close'].loc[:last_date]
-hist = close[last_date - pd.DateOffset(months=months):]
+symbol = stocks.loc[name, 'symbol']
+model = stocks.loc[name, 'engine']
+forecast = forecasts[(forecasts['ticker'] == name) & (forecasts['engine'] == model)].copy()
+last_date = forecast['last_date'].iloc[0]
+last_close = forecast['last_close'].iloc[0]
+forecast['change'] = forecast['forecast'] / last_close - 1
 
-fig = go.Figure([
-    go.Scatter(x=hist.index, y=hist, name='Close'),
-    go.Scatter(x=[last_date, *fc['date']], y=[last, *fc['forecast']], name='Forecast',
-               mode='lines+markers', line_dash='dash'),
-])
-fig.add_vline(x=last_date, line_dash='dot', opacity=0.5)
-fig.update_xaxes(rangebreaks=[dict(bounds=['fri', 'sun'])])
-fig.update_layout(height=450, hovermode='x unified', yaxis_title='SAR',
-                  legend_orientation='h', margin=dict(t=30, b=10))
-
-d1, d5 = fc.iloc[0], fc.iloc[-1]
 st.title(f'{name}: next 5 trading days')
-c = st.columns(4)
-c[0].metric(f'Last close ({last_date:%d %b})', f'{last:.2f} SAR')
-c[1].metric(f'Day 1 ({d1.date:%d %b})', f'{d1.forecast:.2f} SAR', f'{d1.forecast / last - 1:+.1%}')
-c[2].metric(f'Day 5 ({d5.date:%d %b})', f'{d5.forecast:.2f} SAR', f'{d5.forecast / last - 1:+.1%}')
-c[3].metric('Engine', t.engine, help=f'Lowest validation RMSE of 19 paper models. On the test period its RMSE '
-                                     f'was {-t.test_skill:+.1%} vs Naive (last close).')
-st.plotly_chart(fig, use_container_width=True)
-st.dataframe(pd.DataFrame({'date': fc['date'].dt.date, 'forecast (SAR)': fc['forecast'].round(2),
-                           'change vs last close': [f'{x:+.1%}' for x in fc['forecast'] / last - 1]}),
-             hide_index=True)
+box_1, box_2, box_3, box_4 = st.columns(4)
+box_1.metric(f'Last close ({last_date:%d %b})', f'{last_close:.2f} SAR')
+show_day(box_2, forecast.iloc[0])
+show_day(box_3, forecast.iloc[4])
+box_4.metric('Model', model, help='The best of 7 models on the validation data.')
+
+history = load_history(symbol, last_date, HISTORY_MONTHS[period])
+draw_chart(history, forecast, last_date, last_close)
+
+table = pd.DataFrame()
+table['date'] = forecast['date'].dt.date
+table['forecast (SAR)'] = forecast['forecast'].round(2)
+table['change vs last close'] = forecast['change'].map('{:+.1%}'.format)
+st.dataframe(table, hide_index=True)
