@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Step 2: train the models of each stock and save them with their validation errors.
+"""Step 2: train the models of each stock and save them with their errors.
 
-Every training uses all prices up to a year ago, and the last year for validation.
-
-First training: three networks per stock, BiRNN (B), GRU (G) and LSTM (L). Step 3 then selects the best of the
-seven models: these three and their averages.
-With --retrain: only the selected model of each stock, saved as a new version in <out>/versions/<date>/.
-A new version is used only if it beats the one in use on the last year. versions/in_use.csv lists the version
-each stock uses. To go back to an older version, change it in that file.
+First training: three networks per stock, BiRNN (B), GRU (G) and LSTM (L), trained to 2022, validated on 2023 and
+tested from 2024. Step 3 then selects the best of the seven models: these three and their averages.
+With --retrain: only the selected model of each stock, trained on all prices up to a year ago, validated on the last
+year and saved as a new version in <out>/versions/<date>/. A new version is used only if it beats the one in use on
+the last year. versions/in_use.csv lists the version each stock uses. To go back to an older version, change it in
+that file.
 """
 import os
+os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 import argparse
 import json
@@ -27,6 +27,10 @@ from common import compute_indicators, load_prices, model_folder, version_in_use
 warnings.filterwarnings('ignore')
 tf.get_logger().setLevel('ERROR')
 tf.config.experimental.enable_op_determinism()
+
+TRAIN_END = '2022-12-31'
+VALIDATION_YEAR = '2023'
+TEST_START = '2024-01-01'
 
 MIN_TRAIN_DAYS = 500
 MIN_VALIDATION_DAYS = 200
@@ -165,33 +169,29 @@ def compute_errors(forecasts, actual):
     return pd.DataFrame(rows)
 
 
-def split_last_year(indicators):
-    """Split the days into training days and validation days (the last year)."""
-    last_date = indicators.index[-1]
-    year_ago = last_date - pd.DateOffset(years=1)
-    train_days = indicators[indicators.index <= year_ago]
-    validation_days = indicators[indicators.index > year_ago]
-    return train_days, validation_days
-
-
 def train_stock(name, prices_folder, out):
-    """Train and save the three networks of a stock, and save the validation errors of the seven models."""
+    """Train and save the three networks of a stock, and save the errors of the seven models."""
     keras.backend.clear_session()
     prices = load_prices(STOCKS[name], prices_folder)
     indicators = compute_indicators(prices)
-    train_days, validation_days = split_last_year(indicators)
+    train_days = indicators.loc[:TRAIN_END]
+    validation_days = indicators.loc[VALIDATION_YEAR]
+    test_days = indicators.loc[TEST_START:]
     if len(train_days) < MIN_TRAIN_DAYS or len(validation_days) < MIN_VALIDATION_DAYS:
         return 'skipped: too little history'
 
     networks, feature_scaler, close_scaler = fit_model(['B', 'G', 'L'], train_days, validation_days)
     forecasts, actual = forecast_period(networks, feature_scaler, close_scaler, validation_days)
-    errors = compute_errors(forecasts, actual)
+    validation_errors = compute_errors(forecasts, actual)
+    forecasts, actual = forecast_period(networks, feature_scaler, close_scaler, test_days)
+    test_errors = compute_errors(forecasts, actual)
 
     config = {'symbol': STOCKS[name],
               'train_end': str(train_days.index[-1].date()),
               'val_end': str(validation_days.index[-1].date())}
     save_model(f'{out}/models/{name}', networks, feature_scaler, close_scaler, config)
-    errors.to_csv(f'{out}/{name}_val.csv', index=False)
+    test_errors.to_csv(f'{out}/first_training/{name}_test.csv', index=False)
+    validation_errors.to_csv(f'{out}/first_training/{name}_val.csv', index=False)
     return 'trained'
 
 
@@ -201,6 +201,15 @@ def recent_rmse(networks, feature_scaler, close_scaler, days):
     forecast = average_forecast(networks, list(networks), inputs)
     error = to_sar(forecast, close_scaler) - to_sar(targets, close_scaler)
     return np.sqrt(np.mean(error ** 2))
+
+
+def split_last_year(indicators):
+    """Split the days into training days and validation days (the last year)."""
+    last_date = indicators.index[-1]
+    year_ago = last_date - pd.DateOffset(years=1)
+    train_days = indicators[indicators.index <= year_ago]
+    validation_days = indicators[indicators.index > year_ago]
+    return train_days, validation_days
 
 
 def retrain_stock(name, model, prices_folder, current_folder, new_folder):
@@ -242,8 +251,9 @@ def read_table(path, columns):
 
 def train_all(names, prices_folder, out):
     """Train every stock that is not trained yet and log the result of each one."""
+    os.makedirs(f'{out}/first_training', exist_ok=True)
     for name in names:
-        if os.path.exists(f'{out}/{name}_val.csv'):
+        if os.path.exists(f'{out}/first_training/{name}_val.csv'):
             continue
         print('====================', name)
         start = time.time()
@@ -278,6 +288,8 @@ def retrain_all(names, prices_folder, out):
         comparisons = read_table(comparison_path, ['ticker'])
         if name in list(comparisons['ticker']):
             continue
+        if name not in selected.index:
+            continue
         print('====================', name)
         current_version = version_in_use(name, out)
         current_folder = model_folder(name, current_version, out)
@@ -306,7 +318,7 @@ def retrain_all(names, prices_folder, out):
 
 parser = argparse.ArgumentParser(description='Train the models of each stock.')
 parser.add_argument('--tickers', nargs='+', default=list(STOCKS), choices=list(STOCKS), metavar='NAME',
-                    help='trading names (default: all ten stocks)')
+                    help='trading names (default: all stocks)')
 parser.add_argument('--data', default='data/prices', help='price folder (default: data/prices)')
 parser.add_argument('--out', default='results_pipeline', help='results folder (default: results_pipeline)')
 parser.add_argument('--retrain', action='store_true', help='retrain the selected models on recent data')

@@ -18,6 +18,7 @@ from common import compute_indicators, load_prices, model_folder, version_in_use
 warnings.filterwarnings('ignore')
 
 TRADING_DAYS = 'Sun Mon Tue Wed Thu'
+DAILY_LIMIT = 0.10
 
 
 def forecast_closes(folder, letters, indicators):
@@ -33,6 +34,18 @@ def forecast_closes(folder, letters, indicators):
     average = total / len(letters)
     prices = close_scaler.inverse_transform(average.reshape(-1, 1))
     return prices[:, 0]
+
+
+def limit_daily_moves(closes, last_close):
+    """Keep each forecast within 10% of the close before it."""
+    limited = []
+    previous = last_close
+    for close in closes:
+        lowest = previous * (1 - DAILY_LIMIT)
+        highest = previous * (1 + DAILY_LIMIT)
+        previous = np.clip(close, lowest, highest)
+        limited.append(previous)
+    return np.array(limited)
 
 
 def next_trading_days(last_date):
@@ -62,6 +75,7 @@ for name in selected.index:
     last_close = indicators['close'].iloc[-1]
     dates = next_trading_days(last_date)
     closes = forecast_closes(model_folder(name, version, results), MODELS[model], indicators)
+    closes = limit_daily_moves(closes, last_close)
     for i in range(HORIZON):
         rows.append({'ticker': name,
                      'symbol': symbol,

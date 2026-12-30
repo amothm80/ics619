@@ -24,7 +24,7 @@ def download_prices(symbol):
 
 parser = argparse.ArgumentParser(description='Download the daily prices of each stock.')
 parser.add_argument('--tickers', nargs='+', default=list(STOCKS), choices=list(STOCKS), metavar='NAME',
-                    help='trading names (default: all ten stocks)')
+                    help='trading names (default: all stocks)')
 parser.add_argument('--out', default='data/prices', help='folder for the price files (default: data/prices)')
 args = parser.parse_args()
 prices_folder = os.path.join(ROOT, args.out)

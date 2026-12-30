@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Retraining: retrain the selected model of each stock on recent prices, then make the forecasts.
+# Activate the Python environment before running.
 set -euo pipefail
 cd "$(dirname "$0")"
-PY=~/workspace/kfupm/ics619/.venv/bin/python
+export PYTHONUNBUFFERED=1
 
 {
   echo "== $(date '+%F %T')"
-  $PY pipeline/2_train.py --retrain
-  $PY pipeline/4_forecast.py
+  python pipeline/2_train.py --retrain
+  python pipeline/4_forecast.py
   echo "== finished $(date '+%F %T')"
 } 2>&1 | tee -a results_pipeline/train.log

@@ -24,7 +24,6 @@ code,name,sector
 2170,ALUJAIN,Materials
 2180,FIPCO,Materials
 2200,APC,Materials
-2210,NAMA CHEMICALS,Materials
 2220,MAADANIYAH,Materials
 2223,LUBEREF,Materials
 2240,ZAMIL INDUST,Materials
@@ -35,7 +34,6 @@ code,name,sector
 2330,ADVANCED,Materials
 2350,SAUDI KAYAN,Materials
 2360,SVCP,Materials
-3001,HCC,Materials
 3002,NAJRAN CEMENT,Materials
 3003,CITY CEMENT,Materials
 3004,NORTHERN CEMENT,Materials
@@ -82,7 +80,7 @@ code,name,sector
 2340,ALABDULLATIF,Consumer Durables & Apparel
 4011,LAZURDE,Consumer Durables & Apparel
 4012,ALASEEL,Consumer Durables & Apparel
-4180,FITAIHI GROUP,Consumer Durables & Apparel
+4180,FITAIHI,Consumer Durables & Apparel
 1810,SEERA,Consumer Services
 1820,ALHOKAIR GROUP,Consumer Services
 1830,FITNESS TIME,Consumer Services
@@ -131,7 +129,7 @@ code,name,sector
 6060,SHARQIYAH DEV,Food & Beverages
 6070,ALJOUF,Food & Beverages
 6090,JAZADCO,Food & Beverages
-2140,AYYAN,Health Care Equipment & Svcs
+2140,ADC,Health Care Equipment & Svcs
 2230,CHEMICAL,Health Care Equipment & Svcs
 4002,MOUWASAT,Health Care Equipment & Svcs
 4004,DALLAH HEALTH,Health Care Equipment & Svcs
@@ -174,14 +172,12 @@ code,name,sector
 8160,AICC,Insurance
 8170,ALETIHAD,Insurance
 8180,ALSAGR INSURANCE,Insurance
-8190,UCA,Insurance
 8200,SAUDI RE,Insurance
 8210,BUPA ARABIA,Insurance
 8230,ALRAJHI TAKAFUL,Insurance
 8240,CHUBB,Insurance
 8250,GIG,Insurance
 8260,GULF GENERAL,Insurance
-8270,BURUJ,Insurance
 8280,LIVA,Insurance
 8300,WATANIYA,Insurance
 8310,AMANA INSURANCE,Insurance
@@ -199,7 +195,7 @@ code,name,sector
 2081,AWPT,Utilities
 2082,ACWA POWER,Utilities
 2083,MARAFIQ,Utilities
-5110,SAUDI ELECTRICITY,Utilities
+5110,SEC,Utilities
 4020,ALAKARIA,Real Estate Mgmt & Dev't
 4090,TAIBA,Real Estate Mgmt & Dev't
 4100,MCDC,Real Estate Mgmt & Dev't

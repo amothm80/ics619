@@ -6,8 +6,8 @@ import pandas_ta_classic  # noqa: F401
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-STOCKS = {'ADC': 2140, 'ALRAJHI': 1120, 'EMAAR EC': 4220, 'FITAIHI': 4180, 'GACO': 6020,
-          'SARCO': 2030, 'SEC': 5110, 'SPIMACO': 2070, 'STC': 7010, 'TASNEE': 2060}
+stock_list = pd.read_csv(f'{ROOT}/data/tasi_symbols.csv', index_col='name')
+STOCKS = stock_list['code'].to_dict()
 
 SHARE_CHANGES = {1213: ['2021-11-07', '2023-12-11', '2026-08-17'], 2001: ['2026-07-30'], 2110: ['2018-04-03'],
                  2130: ['2025-11-02'], 2160: ['2024-02-12'], 2210: ['2017-05-16'], 2360: ['2026-06-15'],
@@ -15,6 +15,12 @@ SHARE_CHANGES = {1213: ['2021-11-07', '2023-12-11', '2026-08-17'], 2001: ['2026-
                  6012: ['2021-07-14'], 6020: ['2017-02-14'], 7030: ['2015-03-05', '2018-05-07'], 7040: ['2017-04-11'],
                  8050: ['2024-12-03'], 8120: ['2017-05-23'], 8160: ['2016-08-03'], 8180: ['2024-06-23'],
                  8310: ['2017-02-20', '2019-01-29', '2022-05-30'], 8311: ['2016-10-19']}
+
+WRONG_PERIODS = {1201: ['2024-02-07', '2024-02-13'],
+                 1213: ['2026-07-13', '2026-07-14'],
+                 1301: ['2020-09-16', '2020-09-17'],
+                 2370: ['2013-08-28', '2013-09-02'],
+                 6050: ['2026-08-25', '2026-09-02']}
 
 PRICES = ['open', 'high', 'low', 'close']
 INDICATORS = ['alma', 'decay', 'dema', 'ema', 'fwma', 'hma', 'hl2', 'hlc3', 'hwma', 'jma', 'kama', 'linreg', 'median',
@@ -33,6 +39,15 @@ MODELS = {'B': ['B'],
           'AVG(B,G)': ['B', 'G'],
           'AVG(B,L)': ['B', 'L'],
           'AVG(G,L)': ['G', 'L']}
+
+
+def remove_wrong_periods(prices, symbol):
+    """Remove the periods of several days in which Yahoo's prices are wrong."""
+    if symbol not in WRONG_PERIODS:
+        return prices
+    first_day, last_day = WRONG_PERIODS[symbol]
+    wrong = (prices.index >= first_day) & (prices.index <= last_day)
+    return prices[~wrong]
 
 
 def remove_wrong_prices(prices):
@@ -72,6 +87,7 @@ def load_prices(symbol, folder):
     prices = prices.loc[START:]
     prices = prices[prices['volume'] > 0]
     prices = prices[prices['close'].notna()]
+    prices = remove_wrong_periods(prices, symbol)
     prices = remove_wrong_prices(prices)
     prices = adjust_share_changes(prices, symbol)
     previous_close = prices['close'].shift(1).fillna(prices['close'])

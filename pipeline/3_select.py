@@ -8,7 +8,7 @@ from common import MODELS, ROOT, STOCKS
 
 def select_model(name, results):
     """Return the stock's best model: the one with the lowest validation RMSE."""
-    errors = pd.read_csv(f'{results}/{name}_val.csv', index_col=0)
+    errors = pd.read_csv(f'{results}/first_training/{name}_val.csv', index_col=0)
     candidates = errors.loc[list(MODELS), 'RMSE']
     model = candidates.idxmin()
     return {'ticker': name,
@@ -24,7 +24,8 @@ results = os.path.join(ROOT, args.results)
 
 rows = []
 for name in STOCKS:
-    rows.append(select_model(name, results))
+    if os.path.exists(f'{results}/first_training/{name}_val.csv'):
+        rows.append(select_model(name, results))
 selected = pd.DataFrame(rows)
 selected.to_csv(f'{results}/engines.csv', index=False)
 print(selected.round(3).to_string(index=False))

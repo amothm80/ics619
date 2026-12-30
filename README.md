@@ -1,6 +1,6 @@
 # Tadawul Forecaster
 
-Forecasts the next 5 closing prices of ten Saudi stocks with deep learning models. ICS619 graduation project, KFUPM.
+Forecasts the next 5 closing prices of Saudi stocks with deep learning models. ICS619 graduation project, KFUPM.
 
 Online app: https://ics619-stockpred.streamlit.app
 
@@ -19,13 +19,13 @@ The app only shows saved forecasts. It does not run any model.
 pip install -r requirements-pipeline.txt
 ```
 
-The run scripts use the Python set in their `PY=` line.
+Activate the Python environment before using the run scripts.
 
 | When | Command |
 |---|---|
-| Once, to train the models | `bash run_train.sh` |
+| Once, to train and select the models, and retrain them on recent prices | `bash run_train.sh` |
 | Daily, around midnight | `bash run_daily.sh` |
-| Regularly, to update the models | `bash run_retrain.sh` |
+| Monthly, to update the models | `bash run_retrain.sh` |
 
 | Script | What it does | Arguments |
 |---|---|---|
@@ -36,16 +36,17 @@ The run scripts use the Python set in their `PY=` line.
 | `pipeline/4_forecast.py` | Forecasts the next 5 closes | `--results`, `--data` |
 | `time_app.py` | Measures the loading time of the online app | `[url] [runs]` |
 
-`--tickers` takes trading names, for example `--tickers ADC STC`. The default is all ten stocks, listed in `common.py`.
+`--tickers` takes trading names, for example `--tickers ADC STC`. The default is all stocks in `data/tasi_symbols.csv`. A stock with too little price history is skipped.
 
 `pipeline/full/` holds the earlier version with 19 candidate models.
 
 ## How it works
 
 1. **Input:** the last 5 days of 34 price features (4 prices and 30 technical indicators).
-2. **Networks:** a BiRNN, a GRU and an LSTM are trained for each stock on all prices from June 2013 up to a year ago.
-3. **Selection:** there are seven candidate models: the three networks and their four averages. Each stock uses the one with the lowest error on the last year.
-4. **Output:** the closing prices of the next 5 trading days.
+2. **First training:** a BiRNN, a GRU and an LSTM are trained for each stock on prices from June 2013 to 2022.
+3. **Selection:** there are seven candidate models: the three networks and their four averages. Each stock uses the one with the lowest error in 2023. The models are tested on prices from 2024.
+4. **Retraining:** the selected model of each stock is trained again on all prices up to a year ago, and validated on the last year. This is repeated every month.
+5. **Output:** the closing prices of the next 5 trading days.
 
 ## Model versions
 
