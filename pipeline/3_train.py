@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Step 2: train the models of each stock and save them with their errors.
+"""Step 3: train the models of each stock and save them with their errors.
 
 First training: three networks per stock, BiRNN (B), GRU (G) and LSTM (L), trained to 2022, validated on 2023 and
-tested from 2024. Step 3 then selects the best of the seven models: these three and their averages.
+tested from 2024. Step 4 then selects the best of the seven models: these three and their averages.
 With --retrain: only the selected model of each stock, trained on all prices up to a year ago, validated on the last
 year and saved as a new version in <out>/versions/<date>/. A new version is used only if it beats the one in use on
 the last year. versions/in_use.csv lists the version each stock uses. To go back to an older version, change it in
@@ -319,7 +319,7 @@ def retrain_all(names, prices_folder, out):
 parser = argparse.ArgumentParser(description='Train the models of each stock.')
 parser.add_argument('--tickers', nargs='+', default=list(STOCKS), choices=list(STOCKS), metavar='NAME',
                     help='trading names (default: all stocks)')
-parser.add_argument('--data', default='data/prices', help='price folder (default: data/prices)')
+parser.add_argument('--data', default='data/clean', help='folder with the clean prices (default: data/clean)')
 parser.add_argument('--out', default='results_pipeline', help='results folder (default: results_pipeline)')
 parser.add_argument('--retrain', action='store_true', help='retrain the selected models on recent data')
 args = parser.parse_args()

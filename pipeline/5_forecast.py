@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 4: forecast the next 5 closes of every stock and write <results>/forecasts.csv.
+"""Step 5: forecast the next 5 closes of every stock and write <results>/forecasts.csv.
 
 Each stock uses its selected model (engines.csv) in the version listed in versions/in_use.csv.
 """
@@ -7,6 +7,7 @@ import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 import argparse
+import json
 import warnings
 import joblib
 import numpy as np
@@ -36,6 +37,14 @@ def forecast_closes(folder, letters, indicators):
     return prices[:, 0]
 
 
+def training_range(folder, prices):
+    """Return the lowest and highest close that a model has learned from."""
+    with open(f'{folder}/config.json') as file:
+        config = json.load(file)
+    closes = prices.loc[:config['train_end'], 'close']
+    return closes.min(), closes.max()
+
+
 def limit_daily_moves(closes, last_close):
     """Keep each forecast within 10% of the close before it."""
     limited = []
@@ -56,7 +65,7 @@ def next_trading_days(last_date):
 
 parser = argparse.ArgumentParser(description='Forecast the next 5 closes of every stock.')
 parser.add_argument('--results', default='results_pipeline', help='results folder (default: results_pipeline)')
-parser.add_argument('--data', default='data/prices', help='price folder (default: data/prices)')
+parser.add_argument('--data', default='data/clean', help='folder with the clean prices (default: data/clean)')
 args = parser.parse_args()
 results = os.path.join(ROOT, args.results)
 prices_folder = os.path.join(ROOT, args.data)
@@ -74,7 +83,9 @@ for name in selected.index:
     last_date = indicators.index[-1]
     last_close = indicators['close'].iloc[-1]
     dates = next_trading_days(last_date)
-    closes = forecast_closes(model_folder(name, version, results), MODELS[model], indicators)
+    folder = model_folder(name, version, results)
+    lowest, highest = training_range(folder, prices)
+    closes = forecast_closes(folder, MODELS[model], indicators)
     closes = limit_daily_moves(closes, last_close)
     for i in range(HORIZON):
         rows.append({'ticker': name,
@@ -83,6 +94,8 @@ for name in selected.index:
                      'version': version,
                      'last_date': last_date.date(),
                      'last_close': last_close,
+                     'training_low': lowest,
+                     'training_high': highest,
                      'day': i + 1,
                      'date': dates[i].date(),
                      'forecast': closes[i]})

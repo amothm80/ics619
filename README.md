@@ -31,9 +31,10 @@ Activate the Python environment before using the run scripts.
 |---|---|---|
 | `pipeline/common.py` | Settings and functions shared by the other scripts | |
 | `pipeline/1_fetch.py` | Downloads the prices from Yahoo Finance | `--tickers`, `--out` |
-| `pipeline/2_train.py` | Trains the networks of each stock, or retrains its selected model | `--tickers`, `--data`, `--out`, `--retrain` |
-| `pipeline/3_select.py` | Selects the best model of each stock | `--results` |
-| `pipeline/4_forecast.py` | Forecasts the next 5 closes | `--results`, `--data` |
+| `pipeline/2_preprocess.py` | Cleans the prices, and saves the last year for the app's chart | `--raw`, `--out` |
+| `pipeline/3_train.py` | Trains the networks of each stock, or retrains its selected model | `--tickers`, `--data`, `--out`, `--retrain` |
+| `pipeline/4_select.py` | Selects the best model of each stock | `--results` |
+| `pipeline/5_forecast.py` | Forecasts the next 5 closes | `--results`, `--data` |
 | `time_app.py` | Measures the loading time of the online app | `[url] [runs]` |
 
 `--tickers` takes trading names, for example `--tickers ADC STC`. The default is all stocks in `data/tasi_symbols.csv`. A stock with too little price history is skipped.
@@ -52,6 +53,6 @@ Activate the Python environment before using the run scripts.
 
 Retraining updates only the selected model of each stock. Each run is saved in `results_pipeline/versions/<date>/`, and older versions are kept. A new version is used only if it beats the current one on the last year.
 
-`results_pipeline/versions/in_use.csv` lists the version each stock uses. A stock that is not listed uses `original`, the first training. To go back to an older version, change it in that file and run `4_forecast.py`.
+`results_pipeline/versions/in_use.csv` lists the version each stock uses. A stock that is not listed uses `original`, the first training. To go back to an older version, change it in that file and run `5_forecast.py`.
 
 The trained models are not in this repo, only on the machine that runs the pipeline.

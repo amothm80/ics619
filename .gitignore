@@ -9,6 +9,7 @@ env
 *.csv
 models
 !data/tasi_symbols.csv
+!data/recent_prices.csv
 !results_pipeline/engines.csv
 !results_pipeline/forecasts.csv
 !results_pipeline/versions/in_use.csv

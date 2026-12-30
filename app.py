@@ -1,4 +1,4 @@
-"""Show the 5-day price forecast of each stock. The app only reads saved forecasts; it does not run any model."""
+"""Show the 5-day price forecast of each stock. The app only reads saved files; it does not run any model."""
 import os
 import pandas as pd
 import plotly.graph_objects as go
@@ -6,43 +6,47 @@ import streamlit as st
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HISTORY_MONTHS = {'1M': 1, '3M': 3, '6M': 6, '1Y': 12}
+FIRST_STOCK = 'ALRAJHI'
+
+
+def read_file(file, date_columns):
+    """Read a saved file. If it is missing, show a message and stop the page."""
+    path = f'{ROOT}/{file}'
+    if not os.path.exists(path):
+        st.error('The data are not available right now. Please try again later.')
+        st.stop()
+    return pd.read_csv(path, parse_dates=date_columns)
 
 
 def select_stock(stocks):
-    """Show one sidebar button per stock and return the selected stock."""
-    if 'stock' not in st.session_state:
-        st.session_state.stock = stocks.index[0]
-    for name in stocks.index:
-        symbol = stocks.loc[name, 'symbol']
-        if name == st.session_state.stock:
-            button_type = 'primary'
-        else:
-            button_type = 'secondary'
-        clicked = st.sidebar.button(f'{name} ({symbol})', key=name, width='stretch', type=button_type)
-        if clicked:
-            st.session_state.stock = name
-            st.rerun()
-    return st.session_state.stock
+    """Show a search box with all stocks and return the name of the selected stock."""
+    labels = {}
+    for name in sorted(stocks.index):
+        labels[f'{name} ({stocks.loc[name, "code"]})'] = name
+    first = list(labels.values()).index(FIRST_STOCK)
+    label = st.sidebar.selectbox('Search by name or symbol', list(labels), index=first)
+    return labels[label]
 
 
-def load_history(symbol, last_date, months):
-    """Return the closing prices of the last months, up to the forecast's last date."""
-    prices = pd.read_csv(f'{ROOT}/data/prices/{symbol}.SR.csv', parse_dates=['date'], index_col='date')
-    prices = prices[prices['Volume'] > 0]
-    closes = prices['Close'].dropna()
-    first_date = last_date - pd.DateOffset(months=months)
-    return closes.loc[first_date:last_date]
+def last_months(prices, months):
+    """Return the prices of the last months."""
+    first_date = prices['date'].max() - pd.DateOffset(months=months)
+    return prices[prices['date'] > first_date]
 
 
-def draw_chart(history, forecast, last_date, last_close):
-    """Draw the past closes followed by the forecast."""
-    forecast_dates = [last_date] + list(forecast['date'])
-    forecast_prices = [last_close] + list(forecast['forecast'])
+def draw_chart(prices, forecast):
+    """Draw the past prices as candlesticks, followed by the forecast if there is one."""
     chart = go.Figure()
-    chart.add_scatter(x=history.index, y=history, name='Close')
-    chart.add_scatter(x=forecast_dates, y=forecast_prices, name='Forecast', mode='lines+markers', line_dash='dash')
-    chart.add_vline(x=last_date, line_dash='dot', opacity=0.5)
-    chart.update_xaxes(rangebreaks=[{'bounds': ['fri', 'sun']}])
+    chart.add_candlestick(x=prices['date'], open=prices['open'], high=prices['high'], low=prices['low'],
+                          close=prices['close'], name='Price')
+    if len(forecast) > 0:
+        last_date = forecast['last_date'].iloc[0]
+        dates = [last_date] + list(forecast['date'])
+        closes = [forecast['last_close'].iloc[0]] + list(forecast['forecast'])
+        chart.add_scatter(x=dates, y=closes, name='Forecast', mode='lines+markers',
+                          line={'dash': 'dash', 'color': 'royalblue'})
+        chart.add_vline(x=last_date, line_dash='dot', opacity=0.5)
+    chart.update_xaxes(rangebreaks=[{'bounds': ['fri', 'sun']}], rangeslider_visible=False)
     chart.update_layout(height=450, hovermode='x unified', yaxis_title='SAR', legend_orientation='h',
                         margin={'t': 30, 'b': 10})
     st.plotly_chart(chart, width='stretch')
@@ -53,32 +57,60 @@ def show_day(box, day):
     box.metric(f'Day {day["day"]} ({day["date"]:%d %b})', f'{day["forecast"]:.2f} SAR', f'{day["change"]:+.1%}')
 
 
+def warn_outside_range(forecast):
+    """Show a warning if the last close is outside the prices that the model has learned from."""
+    last_close = forecast['last_close'].iloc[0]
+    lowest = forecast['training_low'].iloc[0]
+    highest = forecast['training_high'].iloc[0]
+    if last_close < lowest or last_close > highest:
+        st.warning(f'This forecast is less reliable. The last close is outside the prices the model has learned from '
+                   f'({lowest:.2f} to {highest:.2f} SAR).')
+
+
+def show_numbers(forecast):
+    """Show the last close, the forecast of days 1 and 5, and the model."""
+    last_date = forecast['last_date'].iloc[0]
+    last_close = forecast['last_close'].iloc[0]
+    version = forecast['version'].iloc[0]
+    if version == 'original':
+        version = 'first training'
+    box_1, box_2, box_3, box_4 = st.columns(4)
+    box_1.metric(f'Last close ({last_date:%d %b})', f'{last_close:.2f} SAR')
+    show_day(box_2, forecast.iloc[0])
+    show_day(box_3, forecast.iloc[4])
+    box_4.metric('Model', forecast['engine'].iloc[0], help='The best of 7 models on the validation data.')
+    box_4.caption(f'Version: {version}')
+
+
+def show_table(forecast):
+    """Show the forecast of the 5 days as a table."""
+    table = pd.DataFrame()
+    table['date'] = forecast['date'].dt.date
+    table['forecast (SAR)'] = forecast['forecast'].round(2)
+    table['change vs last close'] = forecast['change'].map('{:+.1%}'.format)
+    st.dataframe(table, hide_index=True)
+
+
 st.set_page_config(page_title='Tadawul Forecaster', layout='wide')
-stocks = pd.read_csv(f'{ROOT}/results_pipeline/engines.csv', index_col='ticker')
-forecasts = pd.read_csv(f'{ROOT}/results_pipeline/forecasts.csv', parse_dates=['date', 'last_date'])
+stocks = read_file('data/tasi_symbols.csv', None).set_index('name')
+prices = read_file('data/recent_prices.csv', ['date'])
+forecasts = read_file('results_pipeline/forecasts.csv', ['date', 'last_date'])
 
 name = select_stock(stocks)
 period = st.sidebar.radio('History', list(HISTORY_MONTHS), index=1, horizontal=True)
+stock_prices = last_months(prices[prices['ticker'] == name], HISTORY_MONTHS[period])
+forecast = forecasts[forecasts['ticker'] == name].copy()
 
-symbol = stocks.loc[name, 'symbol']
-model = stocks.loc[name, 'engine']
-forecast = forecasts[(forecasts['ticker'] == name) & (forecasts['engine'] == model)].copy()
-last_date = forecast['last_date'].iloc[0]
-last_close = forecast['last_close'].iloc[0]
-forecast['change'] = forecast['forecast'] / last_close - 1
+if len(forecast) > 0:
+    forecast['change'] = forecast['forecast'] / forecast['last_close'] - 1
+    st.title(f'{name}: next 5 trading days')
+    warn_outside_range(forecast)
+    show_numbers(forecast)
+    draw_chart(stock_prices, forecast)
+    show_table(forecast)
+else:
+    st.title(name)
+    st.info(f'{name} is not covered: it does not have enough price history to train a model.')
+    draw_chart(stock_prices, forecast)
 
-st.title(f'{name}: next 5 trading days')
-box_1, box_2, box_3, box_4 = st.columns(4)
-box_1.metric(f'Last close ({last_date:%d %b})', f'{last_close:.2f} SAR')
-show_day(box_2, forecast.iloc[0])
-show_day(box_3, forecast.iloc[4])
-box_4.metric('Model', model, help='The best of 7 models on the validation data.')
-
-history = load_history(symbol, last_date, HISTORY_MONTHS[period])
-draw_chart(history, forecast, last_date, last_close)
-
-table = pd.DataFrame()
-table['date'] = forecast['date'].dt.date
-table['forecast (SAR)'] = forecast['forecast'].round(2)
-table['change vs last close'] = forecast['change'].map('{:+.1%}'.format)
-st.dataframe(table, hide_index=True)
+st.caption('Forecasts are for analysis only. They are not advice to buy or sell.')

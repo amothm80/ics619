@@ -7,7 +7,7 @@ export PYTHONUNBUFFERED=1
 
 {
   echo "== $(date '+%F %T')"
-  python pipeline/2_train.py --retrain
-  python pipeline/4_forecast.py
+  python pipeline/3_train.py --retrain
+  python pipeline/5_forecast.py
   echo "== finished $(date '+%F %T')"
 } 2>&1 | tee -a results_pipeline/train.log

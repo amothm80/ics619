@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 3: select each stock's model by its validation error and write <results>/engines.csv."""
+"""Step 4: select each stock's model by its validation error and write <results>/engines.csv."""
 import argparse
 import os
 import pandas as pd
