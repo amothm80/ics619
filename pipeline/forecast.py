@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Step 5: forecast the next 5 closes of every stock and write <results>/forecasts.csv.
+"""Forecast the next 5 closes of every stock with two versions of its model: the one in use and the shadow.
 
-Each stock uses its selected model (engines.csv) in the version listed in versions/in_use.csv.
+versions/in_use.csv lists both versions. The forecasts of the version in use go to <results>/forecasts.csv, which the
+app shows. The forecasts of both go to <results>/forecast_history/<date of the latest prices>.csv, for compare.py.
 """
 import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
@@ -14,7 +15,7 @@ import numpy as np
 import pandas as pd
 from tensorflow import keras
 from common import HORIZON, MODELS, ROOT, WINDOW
-from common import compute_indicators, load_prices, model_folder, version_in_use
+from common import compute_indicators, load_prices, model_folder, read_versions
 
 warnings.filterwarnings('ignore')
 
@@ -57,6 +58,13 @@ def limit_daily_moves(closes, last_close):
     return np.array(limited)
 
 
+def versions_to_run(name, versions):
+    """Return the versions of a stock to forecast with. A stock that was never retrained has no shadow."""
+    if name not in versions.index:
+        return {'in use': 'original'}
+    return {'in use': versions.loc[name, 'version'], 'shadow': versions.loc[name, 'shadow']}
+
+
 def next_trading_days(last_date):
     """Return the 5 trading days after the given date."""
     tomorrow = last_date + pd.Timedelta(days=1)
@@ -71,34 +79,47 @@ results = os.path.join(ROOT, args.results)
 prices_folder = os.path.join(ROOT, args.data)
 
 selected = pd.read_csv(f'{results}/engines.csv', index_col='ticker')
+versions = read_versions(results)
 
 rows = []
 for name in selected.index:
     keras.backend.clear_session()
     symbol = selected.loc[name, 'symbol']
     model = selected.loc[name, 'engine']
-    version = version_in_use(name, results)
     prices = load_prices(symbol, prices_folder)
     indicators = compute_indicators(prices)
     last_date = indicators.index[-1]
     last_close = indicators['close'].iloc[-1]
     dates = next_trading_days(last_date)
-    folder = model_folder(name, version, results)
-    lowest, highest = training_range(folder, prices)
-    closes = forecast_closes(folder, MODELS[model], indicators)
-    closes = limit_daily_moves(closes, last_close)
-    for i in range(HORIZON):
-        rows.append({'ticker': name,
-                     'symbol': symbol,
-                     'engine': model,
-                     'version': version,
-                     'last_date': last_date.date(),
-                     'last_close': last_close,
-                     'training_low': lowest,
-                     'training_high': highest,
-                     'day': i + 1,
-                     'date': dates[i].date(),
-                     'forecast': closes[i]})
-    print(name, last_date.date(), model, closes.round(2), version)
+    versions_of_stock = versions_to_run(name, versions)
+    for role in versions_of_stock:
+        version = versions_of_stock[role]
+        folder = model_folder(name, version, results)
+        lowest, highest = training_range(folder, prices)
+        closes = forecast_closes(folder, MODELS[model], indicators)
+        closes = limit_daily_moves(closes, last_close)
+        for i in range(HORIZON):
+            rows.append({'ticker': name,
+                         'symbol': symbol,
+                         'engine': model,
+                         'version': version,
+                         'role': role,
+                         'last_date': last_date.date(),
+                         'last_close': last_close,
+                         'training_low': lowest,
+                         'training_high': highest,
+                         'day': i + 1,
+                         'date': dates[i].date(),
+                         'forecast': closes[i]})
+        print(name, last_date.date(), model, closes.round(2), version, role)
 
-pd.DataFrame(rows).to_csv(f'{results}/forecasts.csv', index=False)
+forecasts = pd.DataFrame(rows)
+
+history = forecasts.drop(columns=['training_low', 'training_high'])
+latest_date = forecasts['last_date'].max()
+os.makedirs(f'{results}/forecast_history', exist_ok=True)
+history.to_csv(f'{results}/forecast_history/{latest_date}.csv', index=False)
+
+shown = forecasts[forecasts['role'] == 'in use']
+shown = shown.drop(columns='role')
+shown.to_csv(f'{results}/forecasts.csv', index=False)

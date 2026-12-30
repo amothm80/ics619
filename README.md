@@ -30,11 +30,12 @@ Activate the Python environment before using the run scripts.
 | Script | What it does | Arguments |
 |---|---|---|
 | `pipeline/common.py` | Settings and functions shared by the other scripts | |
-| `pipeline/1_fetch.py` | Downloads the prices from Yahoo Finance | `--tickers`, `--out` |
-| `pipeline/2_preprocess.py` | Cleans the prices, and saves the last year for the app's chart | `--raw`, `--out` |
-| `pipeline/3_train.py` | Trains the networks of each stock, or retrains its selected model | `--tickers`, `--data`, `--out`, `--retrain` |
-| `pipeline/4_select.py` | Selects the best model of each stock | `--results` |
-| `pipeline/5_forecast.py` | Forecasts the next 5 closes | `--results`, `--data` |
+| `pipeline/fetch.py` | Downloads the prices from Yahoo Finance | `--tickers`, `--out` |
+| `pipeline/preprocess.py` | Cleans the prices, and saves the last year for the app's chart | `--raw`, `--out` |
+| `pipeline/train.py` | Trains the networks of each stock, or retrains its selected model | `--tickers`, `--data`, `--out`, `--retrain` |
+| `pipeline/select_model.py` | Selects the best model of each stock | `--results` |
+| `pipeline/forecast.py` | Forecasts the next 5 closes and saves them in the history | `--results`, `--data` |
+| `pipeline/compare.py` | Compares the model in use with the shadow, and switches if the shadow is better | `--results`, `--data` |
 | `time_app.py` | Measures the loading time of the online app | `[url] [runs]` |
 
 `--tickers` takes trading names, for example `--tickers ADC STC`. The default is all stocks in `data/tasi_symbols.csv`. A stock with too little price history is skipped.
@@ -51,8 +52,17 @@ Activate the Python environment before using the run scripts.
 
 ## Model versions
 
-Retraining updates only the selected model of each stock. Each run is saved in `results_pipeline/versions/<date>/`, and older versions are kept. A new version is used only if it beats the current one on the last year.
+Each stock has two versions of its model, listed in `results_pipeline/versions/in_use.csv`:
 
-`results_pipeline/versions/in_use.csv` lists the version each stock uses. A stock that is not listed uses `original`, the first training. To go back to an older version, change it in that file and run `5_forecast.py`.
+- **version:** the one in use. The app shows its forecasts.
+- **shadow:** a newer or older version that forecasts in the background. Users do not see it.
+
+Every daily run saves the forecasts of both in `results_pipeline/forecast_history/`, one file per day. Once a month, `run_retrain.sh`:
+
+1. compares both versions on their saved forecasts and the real prices, and uses the better one,
+2. retrains the model, which becomes the new shadow,
+3. makes the forecasts.
+
+Each retraining is saved in `results_pipeline/versions/<date>/`, and older versions are kept. `original` is the first training. To go back to an older version, change it in `in_use.csv` and run `forecast.py`.
 
 The trained models are not in this repo, only on the machine that runs the pipeline.

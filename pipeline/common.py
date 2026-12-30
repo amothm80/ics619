@@ -45,15 +45,13 @@ def compute_indicators(prices):
     return features.dropna()
 
 
-def version_in_use(name, results):
-    """Return the version a stock uses: 'original' until a retrained version replaces it."""
+def read_versions(results):
+    """Return a table with the version each stock uses and its shadow version."""
     path = f'{results}/versions/in_use.csv'
-    if not os.path.exists(path):
-        return 'original'
-    in_use = pd.read_csv(path, index_col='ticker')
-    if name not in in_use.index:
-        return 'original'
-    return in_use.loc[name, 'version']
+    if os.path.exists(path):
+        return pd.read_csv(path, index_col='ticker')
+    no_stocks = pd.Index([], name='ticker')
+    return pd.DataFrame(columns=['version', 'shadow'], index=no_stocks)
 
 
 def model_folder(name, version, results):

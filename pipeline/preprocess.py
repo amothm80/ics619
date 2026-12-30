@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 2: clean the raw prices of every stock.
+"""Clean the raw prices of every stock.
 
 Writes the clean prices to data/clean/<symbol>.csv, for training and forecasting, and the last year of all stocks to
 data/recent_prices.csv, for the chart in the app.

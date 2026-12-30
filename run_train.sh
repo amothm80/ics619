@@ -9,10 +9,10 @@ mkdir -p results_pipeline
 
 {
   echo "== $(date '+%F %T')"
-  python pipeline/2_preprocess.py
-  python pipeline/3_train.py
-  python pipeline/4_select.py
-  python pipeline/3_train.py --retrain
-  python pipeline/5_forecast.py
+  python pipeline/preprocess.py
+  python pipeline/train.py
+  python pipeline/select_model.py
+  python pipeline/train.py --retrain
+  python pipeline/forecast.py
   echo "== finished $(date '+%F %T')"
 } 2>&1 | tee -a results_pipeline/train.log

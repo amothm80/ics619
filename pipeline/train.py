@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Step 3: train the models of each stock and save them with their errors.
+"""Train the models of each stock and save them with their errors.
 
 First training: three networks per stock, BiRNN (B), GRU (G) and LSTM (L), trained to 2022, validated on 2023 and
-tested from 2024. Step 4 then selects the best of the seven models: these three and their averages.
+tested from 2024. select_model.py then selects the best of the seven models: these three and their averages.
 With --retrain: only the selected model of each stock, trained on all prices up to a year ago, validated on the last
-year and saved as a new version in <out>/versions/<date>/. A new version is used only if it beats the one in use on
-the last year. versions/in_use.csv lists the version each stock uses. To go back to an older version, change it in
-that file.
+year and saved as a new version in <out>/versions/<date>/. versions/in_use.csv lists two versions of each stock: the
+one in use, which users see, and the shadow, which only forecasts in the background. After the first retraining, the
+version with the lower error on the last year is in use and the other one is the shadow. After that, every new version
+starts as the shadow, and compare.py decides whether it replaces the one in use.
 """
 import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
@@ -22,7 +23,7 @@ import tensorflow as tf
 from tensorflow import keras
 from sklearn.preprocessing import StandardScaler
 from common import HORIZON, INDICATORS, MODELS, PRICES, ROOT, START, STOCKS, WINDOW
-from common import compute_indicators, load_prices, model_folder, version_in_use
+from common import compute_indicators, load_prices, model_folder, read_versions
 
 warnings.filterwarnings('ignore')
 tf.get_logger().setLevel('ERROR')
@@ -226,18 +227,13 @@ def retrain_stock(name, model, prices_folder, current_folder, new_folder):
     networks, feature_scaler, close_scaler = fit_model(letters, train_days, validation_days)
     retrained_rmse = recent_rmse(networks, feature_scaler, close_scaler, validation_days)
 
-    if retrained_rmse < current_rmse:
-        use = 'retrained'
-    else:
-        use = 'current'
     comparison = {'ticker': name,
                   'symbol': STOCKS[name],
                   'model': model,
                   'train_end': str(train_days.index[-1].date()),
                   'val_end': str(validation_days.index[-1].date()),
                   'current_rmse': current_rmse,
-                  'retrained_rmse': retrained_rmse,
-                  'use': use}
+                  'retrained_rmse': retrained_rmse}
     save_model(new_folder, networks, feature_scaler, close_scaler, comparison.copy())
     return comparison
 
@@ -277,11 +273,10 @@ def latest_price_date(names, prices_folder):
 
 
 def retrain_all(names, prices_folder, out):
-    """Retrain the selected model of every stock as a new version and record which version each stock uses."""
+    """Retrain the selected model of every stock as a new version and update versions/in_use.csv."""
     selected = pd.read_csv(f'{out}/engines.csv', index_col='ticker')
     new_version = latest_price_date(STOCKS, prices_folder)
     comparison_path = f'{out}/versions/{new_version}/retrain.csv'
-    in_use_path = f'{out}/versions/in_use.csv'
     os.makedirs(f'{out}/versions/{new_version}', exist_ok=True)
 
     for name in names:
@@ -291,7 +286,12 @@ def retrain_all(names, prices_folder, out):
         if name not in selected.index:
             continue
         print('====================', name)
-        current_version = version_in_use(name, out)
+        versions = read_versions(out)
+        first_retraining = name not in versions.index
+        if first_retraining:
+            current_version = 'original'
+        else:
+            current_version = versions.loc[name, 'version']
         current_folder = model_folder(name, current_version, out)
         new_folder = model_folder(name, new_version, out)
         try:
@@ -300,10 +300,13 @@ def retrain_all(names, prices_folder, out):
             print(f'failed: {error}')
             continue
 
-        if comparison['use'] == 'retrained':
-            in_use = read_table(in_use_path, ['ticker', 'version']).set_index('ticker')
-            in_use.loc[name, 'version'] = new_version
-            in_use.to_csv(in_use_path)
+        version_to_use = current_version
+        shadow = new_version
+        if first_retraining and comparison['retrained_rmse'] < comparison['current_rmse']:
+            version_to_use = new_version
+            shadow = current_version
+        versions.loc[name, ['version', 'shadow']] = [version_to_use, shadow]
+        versions.to_csv(f'{out}/versions/in_use.csv')
 
         comparison['compared_with'] = current_version
         new_row = pd.DataFrame([comparison])
@@ -313,7 +316,7 @@ def retrain_all(names, prices_folder, out):
             comparisons = pd.concat([comparisons, new_row])
         comparisons.to_csv(comparison_path, index=False)
         print(f'current {comparison["current_rmse"]:.4f}  retrained {comparison["retrained_rmse"]:.4f}  '
-              f'use {comparison["use"]}')
+              f'in use {version_to_use}  shadow {shadow}')
 
 
 parser = argparse.ArgumentParser(description='Train the models of each stock.')

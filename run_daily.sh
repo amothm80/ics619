@@ -7,7 +7,7 @@ export PYTHONUNBUFFERED=1
 
 {
   echo "== $(date '+%F %T')"
-  python pipeline/1_fetch.py || echo "fetch: some stocks failed, see above"
-  python pipeline/2_preprocess.py
-  python pipeline/5_forecast.py
+  python pipeline/fetch.py || echo "fetch: some stocks failed, see above"
+  python pipeline/preprocess.py
+  python pipeline/forecast.py
 } 2>&1 | tee -a data/daily.log

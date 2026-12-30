@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 1: download each stock's daily Yahoo prices into data/prices/<symbol>.SR.csv."""
+"""Download each stock's daily Yahoo prices into data/prices/<symbol>.SR.csv."""
 import argparse
 import os
 import sys
