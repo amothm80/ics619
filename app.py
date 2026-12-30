@@ -7,6 +7,7 @@ import streamlit as st
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HISTORY_MONTHS = {'1M': 1, '3M': 3, '6M': 6, '1Y': 12}
 FIRST_STOCK = 'ALRAJHI'
+HISTORY_FOLDER = 'results_pipeline/forecast_history'
 
 
 def read_file(file, date_columns):
@@ -34,18 +35,53 @@ def last_months(prices, months):
     return prices[prices['date'] > first_date]
 
 
-def draw_chart(prices, forecast):
-    """Draw the past prices as candlesticks, followed by the forecast if there is one."""
+def past_dates(first_date, last_date):
+    """Return the dates of the saved forecasts in the chart's period, newest first, without the current one."""
+    dates = []
+    for file in os.listdir(f'{ROOT}/{HISTORY_FOLDER}'):
+        date = pd.Timestamp(file.replace('.csv', ''))
+        if first_date <= date < last_date:
+            dates.append(date)
+    return sorted(dates, reverse=True)
+
+
+def move(step):
+    """Move to an older or newer past forecast."""
+    st.session_state.position = st.session_state.position + step
+
+
+def select_past_forecast(name, dates):
+    """Show the buttons to choose a past forecast and return the chosen one."""
+    if 'position' not in st.session_state:
+        st.session_state.position = 4
+    st.session_state.position = min(st.session_state.position, len(dates) - 1)
+    position = st.session_state.position
+    date = dates[position]
+    left, right, text = st.columns([1, 1, 12], vertical_alignment='center')
+    left.button('◀', on_click=move, args=[1], disabled=position == len(dates) - 1, help='Older forecast')
+    right.button('▶', on_click=move, args=[-1], disabled=position == 0, help='Newer forecast')
+    text.write(f'Past forecast made on **{date:%d %b %Y}**')
+    history = read_file(f'{HISTORY_FOLDER}/{date.date()}.csv', ['date', 'last_date'])
+    return history[(history['ticker'] == name) & (history['role'] == 'in use')]
+
+
+def add_forecast(chart, forecast, label, color):
+    """Add a forecast to the chart as a dashed line that starts at the last close before it."""
+    dates = [forecast['last_date'].iloc[0]] + list(forecast['date'])
+    closes = [forecast['last_close'].iloc[0]] + list(forecast['forecast'])
+    chart.add_scatter(x=dates, y=closes, name=label, mode='lines+markers', line={'dash': 'dash', 'color': color})
+
+
+def draw_chart(prices, forecast, past_forecast):
+    """Draw the past prices as candlesticks, with the current forecast and a past one if there are any."""
     chart = go.Figure()
     chart.add_candlestick(x=prices['date'], open=prices['open'], high=prices['high'], low=prices['low'],
                           close=prices['close'], name='Price')
     if len(forecast) > 0:
-        last_date = forecast['last_date'].iloc[0]
-        dates = [last_date] + list(forecast['date'])
-        closes = [forecast['last_close'].iloc[0]] + list(forecast['forecast'])
-        chart.add_scatter(x=dates, y=closes, name='Forecast', mode='lines+markers',
-                          line={'dash': 'dash', 'color': 'royalblue'})
-        chart.add_vline(x=last_date, line_dash='dot', opacity=0.5)
+        add_forecast(chart, forecast, 'Forecast', 'royalblue')
+        chart.add_vline(x=forecast['last_date'].iloc[0], line_dash='dot', opacity=0.5)
+    if len(past_forecast) > 0:
+        add_forecast(chart, past_forecast, 'Past forecast', 'darkorange')
     chart.update_xaxes(rangebreaks=[{'bounds': ['fri', 'sun']}], rangeslider_visible=False)
     chart.update_layout(height=450, hovermode='x unified', yaxis_title='SAR', legend_orientation='h',
                         margin={'t': 30, 'b': 10})
@@ -106,11 +142,16 @@ if len(forecast) > 0:
     st.title(f'{name}: next 5 trading days')
     warn_outside_range(forecast)
     show_numbers(forecast)
-    draw_chart(stock_prices, forecast)
+    dates = past_dates(stock_prices['date'].min(), forecast['last_date'].iloc[0])
+    if dates:
+        past_forecast = select_past_forecast(name, dates)
+    else:
+        past_forecast = pd.DataFrame()
+    draw_chart(stock_prices, forecast, past_forecast)
     show_table(forecast)
 else:
     st.title(name)
     st.info(f'{name} is not covered: it does not have enough price history to train a model.')
-    draw_chart(stock_prices, forecast)
+    draw_chart(stock_prices, forecast, pd.DataFrame())
 
 st.caption('Forecasts are for analysis only. They are not advice to buy or sell.')
