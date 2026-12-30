@@ -71,21 +71,10 @@ def next_trading_days(last_date):
     return pd.bdate_range(tomorrow, periods=HORIZON, freq='C', weekmask=TRADING_DAYS)
 
 
-parser = argparse.ArgumentParser(description='Forecast the next 5 closes of every stock.')
-parser.add_argument('--results', default='results_pipeline', help='results folder (default: results_pipeline)')
-parser.add_argument('--data', default='data/clean', help='folder with the clean prices (default: data/clean)')
-args = parser.parse_args()
-results = os.path.join(ROOT, args.results)
-prices_folder = os.path.join(ROOT, args.data)
-
-selected = pd.read_csv(f'{results}/engines.csv', index_col='ticker')
-versions = read_versions(results)
-
-rows = []
-for name in selected.index:
+def forecast_stock(name, symbol, model, versions, prices_folder, results):
+    """Return the forecasts of a stock with both versions of its model, one row per version and day."""
+    rows = []
     keras.backend.clear_session()
-    symbol = selected.loc[name, 'symbol']
-    model = selected.loc[name, 'engine']
     prices = load_prices(symbol, prices_folder)
     indicators = compute_indicators(prices)
     last_date = indicators.index[-1]
@@ -112,6 +101,29 @@ for name in selected.index:
                          'date': dates[i].date(),
                          'forecast': closes[i]})
         print(name, last_date.date(), model, closes.round(2), version, role)
+    return rows
+
+
+parser = argparse.ArgumentParser(description='Forecast the next 5 closes of every stock.')
+parser.add_argument('--results', default='results_pipeline', help='results folder (default: results_pipeline)')
+parser.add_argument('--data', default='data/clean', help='folder with the clean prices (default: data/clean)')
+args = parser.parse_args()
+results = os.path.join(ROOT, args.results)
+prices_folder = os.path.join(ROOT, args.data)
+
+selected = pd.read_csv(f'{results}/engines.csv', index_col='ticker')
+versions = read_versions(results)
+
+rows = []
+failed = []
+for name in selected.index:
+    try:
+        symbol = selected.loc[name, 'symbol']
+        model = selected.loc[name, 'engine']
+        rows = rows + forecast_stock(name, symbol, model, versions, prices_folder, results)
+    except Exception as error:
+        failed.append(name)
+        print(f'{name} FAILED: {error}')
 
 forecasts = pd.DataFrame(rows)
 
@@ -122,4 +134,8 @@ history.to_csv(f'{results}/forecast_history/{latest_date}.csv', index=False)
 
 shown = forecasts[forecasts['role'] == 'in use']
 shown = shown.drop(columns='role')
+if failed:
+    print('kept the last forecast of:', failed)
+    previous = pd.read_csv(f'{results}/forecasts.csv')
+    shown = pd.concat([shown, previous[previous['ticker'].isin(failed)]])
 shown.to_csv(f'{results}/forecasts.csv', index=False)
