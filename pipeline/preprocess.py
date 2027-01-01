@@ -2,7 +2,8 @@
 """Clean the raw prices of every stock.
 
 Writes the clean prices to data/clean/<symbol>.csv, for training and forecasting, and the last year of all stocks to
-data/recent_prices.csv, for the chart in the app.
+data/recent_prices.csv, for the chart in the app. Share changes that Yahoo missed are read from data/share_changes.csv,
+and new ones above 30% are added to it. Everything that needs a manual check is logged in data/price_checks.csv.
 """
 import argparse
 import os
@@ -12,56 +13,56 @@ from common import PRICES, ROOT, START, STOCKS
 
 # Share changes that Yahoo missed.
 # When a company changes its number of shares, its price moves to a new level, for example from 9.55 to 15.85.
-# Yahoo normally rescales the older prices to the new level. For these stocks it did not, so we do it here.
-# Each entry is a stock's symbol and the first day at the new level. The ratio is calculated from the prices.
-SHARE_CHANGE_DATES = {
-    1213: ['2021-11-07', '2023-12-11', '2026-08-17'],
-    2001: ['2026-07-30'],
-    2110: ['2018-04-03'],
-    2130: ['2025-11-02'],
-    2160: ['2024-02-12'],
-    2360: ['2026-06-15'],
-    4007: ['2014-07-22', '2015-04-16'],
-    4070: ['2021-07-15'],
-    4160: ['2024-06-03'],
-    4323: ['2024-05-01'],
-    6012: ['2021-07-14'],
-    6020: ['2017-02-14'],
-    7030: ['2015-03-05', '2018-05-07'],
-    7040: ['2017-04-11'],
-    8050: ['2024-12-03'],
-    8120: ['2017-05-23'],
-    8160: ['2016-08-03'],
-    8180: ['2024-06-23'],
-    8310: ['2017-02-20', '2019-01-29', '2022-05-30'],
-    8311: ['2016-10-19'],
-}
+# Yahoo normally rescales the older prices to the new level. For the stocks in this file it did not, so we do it here.
+# Each line is a stock's symbol and the first day at the new level. The ratio is calculated from the prices.
+SHARE_CHANGES_FILE = f'{ROOT}/data/share_changes.csv'
 
 # Wrong prices that last several days.
 # On these days Yahoo shows a price on a different scale, for example 64.20, then about 19 for a week, then 65.70.
-# The days are removed. Each entry is a stock's symbol, the first wrong day and the last wrong day.
-WRONG_PRICE_PERIODS = {
-    1201: ['2024-02-07', '2024-02-13'],
-    1213: ['2026-07-13', '2026-07-14'],
-    1301: ['2020-09-16', '2020-09-17'],
-    2370: ['2013-08-28', '2013-09-02'],
-    6050: ['2026-08-25', '2026-09-02'],
-}
+# The days are removed. Each line is a stock's symbol, the first wrong day and the last wrong day. Added by hand only.
+WRONG_PRICES_FILE = f'{ROOT}/data/wrong_prices.csv'
+
+# Log of the corrections and unusual moves of the last days, to be verified by hand.
+CHECKS_FILE = f'{ROOT}/data/price_checks.csv'
 
 # Largest move in one day that can be real: the market's limit of 10%, plus 0.5% for rounding.
 MAX_DAILY_MOVE = 0.105
 
+# A move above this is treated as a share change that Yahoo missed.
+MIN_SHARE_CHANGE = 0.30
+
+# Only the last days are checked. Older prices were already checked by hand.
+CHECK_DAYS = 10
+
+
+def add_line(path, values):
+    """Add a line to a CSV file."""
+    with open(path, 'a') as file:
+        file.write(','.join(values) + '\n')
+
+
+def log_check(name, symbol, date, move, action):
+    """Add a line to the log for a manual check. Return False if it is already there."""
+    checks = pd.read_csv(CHECKS_FILE)
+    same = (checks['symbol'] == symbol) & (checks['date'] == date) & (checks['action'] == action)
+    if same.any():
+        return False
+    print(f'CHECK {name}: {move:+.1%} on {date}, {action}')
+    add_line(CHECKS_FILE, [name, str(symbol), date, f'{move:+.1%}', action, ''])
+    return True
+
 
 def remove_wrong_periods(prices, symbol):
     """Remove the periods of several days in which Yahoo's prices are wrong."""
-    if symbol not in WRONG_PRICE_PERIODS:
-        return prices
-    first_day, last_day = WRONG_PRICE_PERIODS[symbol]
-    wrong = (prices.index >= first_day) & (prices.index <= last_day)
-    return prices[~wrong]
+    periods = pd.read_csv(WRONG_PRICES_FILE)
+    periods = periods[periods['symbol'] == symbol]
+    for first_day, last_day in zip(periods['first_day'], periods['last_day']):
+        wrong = (prices.index >= first_day) & (prices.index <= last_day)
+        prices = prices[~wrong]
+    return prices
 
 
-def remove_wrong_prices(prices):
+def remove_wrong_prices(prices, name, symbol):
     """Remove days whose price moves more than the daily limit and is back to normal the next day."""
     close = prices['close']
     yesterday = close.shift(1)
@@ -72,25 +73,46 @@ def remove_wrong_prices(prices):
     big_move = (move_today > MAX_DAILY_MOVE) | (move_tomorrow > MAX_DAILY_MOVE)
     comes_back = move_without_today <= MAX_DAILY_MOVE
     wrong = big_move & comes_back
+    for day in prices.index[-CHECK_DAYS:]:
+        if wrong[day]:
+            move = close[day] / yesterday[day] - 1
+            log_check(name, symbol, str(day.date()), move, 'wrong price removed')
     return prices[~wrong]
 
 
 def adjust_share_changes(prices, symbol):
     """Rescale the prices before each share change to the price level after it."""
-    if symbol not in SHARE_CHANGE_DATES:
-        return prices
-    for date in SHARE_CHANGE_DATES[symbol]:
+    changes = pd.read_csv(SHARE_CHANGES_FILE)
+    dates = changes.loc[changes['symbol'] == symbol, 'date']
+    for date in dates:
         before = prices.index < date
         after = prices.index >= date
         last_close_before = prices.loc[before, 'close'].iloc[-1]
         first_close_after = prices.loc[after, 'close'].iloc[0]
         ratio = first_close_after / last_close_before
+        already_rescaled = abs(ratio - 1) <= MAX_DAILY_MOVE
+        if already_rescaled:
+            continue
         prices.loc[before, PRICES] = prices.loc[before, PRICES] * ratio
         prices.loc[before, 'volume'] = prices.loc[before, 'volume'] / ratio
     return prices
 
 
-def clean_prices(symbol, folder):
+def check_last_days(prices, name, symbol):
+    """Log the moves above the daily limit, and add those above 30% to the share changes."""
+    moves = prices['close'].pct_change().tail(CHECK_DAYS)
+    for day in moves.index:
+        move = moves[day]
+        date = str(day.date())
+        if abs(move) > MIN_SHARE_CHANGE:
+            is_new = log_check(name, symbol, date, move, 'share change added')
+            if is_new:
+                add_line(SHARE_CHANGES_FILE, [str(symbol), date, 'detected'])
+        elif abs(move) > MAX_DAILY_MOVE:
+            log_check(name, symbol, date, move, 'not changed: please check')
+
+
+def clean_prices(name, symbol, folder):
     """Read a stock's raw prices and return them clean, indexed by date."""
     prices = pd.read_csv(f'{folder}/{symbol}.SR.csv', parse_dates=['date'], index_col='date')
     prices.columns = prices.columns.str.lower()
@@ -99,7 +121,9 @@ def clean_prices(symbol, folder):
     prices = prices[prices['volume'] > 0]
     prices = prices[prices['close'].notna()]
     prices = remove_wrong_periods(prices, symbol)
-    prices = remove_wrong_prices(prices)
+    prices = remove_wrong_prices(prices, name, symbol)
+    prices = adjust_share_changes(prices, symbol)
+    check_last_days(prices, name, symbol)
     prices = adjust_share_changes(prices, symbol)
     previous_close = prices['close'].shift(1).fillna(prices['close'])
     higher_close = np.maximum(previous_close, prices['close'])
@@ -132,7 +156,7 @@ for name in STOCKS:
     if not os.path.exists(f'{raw_folder}/{symbol}.SR.csv'):
         print(name, 'skipped: no raw prices')
         continue
-    prices = clean_prices(symbol, raw_folder)
+    prices = clean_prices(name, symbol, raw_folder)
     prices.to_csv(f'{clean_folder}/{symbol}.csv')
     recent_prices.append(last_year(prices, name))
     print(name, len(prices), 'days, up to', prices.index[-1].date())

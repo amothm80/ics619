@@ -8,6 +8,8 @@ year and saved as a new version in <out>/versions/<date>/. versions/in_use.csv l
 one in use, which users see, and the shadow, which only forecasts in the background. After the first retraining, the
 version with the lower error on the last year is in use and the other one is the shadow. After that, every new version
 starts as the shadow, and compare.py decides whether it replaces the one in use.
+With --rescaled: only the stocks whose old prices were rescaled after a share change, such as a split. Their models have
+learned prices on the old scale, so the retrained model is used at once and there is no shadow until the next retraining.
 """
 import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
@@ -42,6 +44,9 @@ PATIENCE = 20
 LEARNING_RATE = 0.001
 BATCH_SHARE = 0.1
 SEED = 42
+
+# A stock is retrained if the average of its training prices has changed by more than this.
+MIN_RESCALE = 0.01
 
 
 def make_windows(indicators, feature_scaler, close_scaler):
@@ -293,6 +298,8 @@ def retrain_all(names, prices_folder, out):
         else:
             current_version = versions.loc[name, 'version']
         current_folder = model_folder(name, current_version, out)
+        if current_version == new_version:
+            continue
         new_folder = model_folder(name, new_version, out)
         try:
             comparison = retrain_stock(name, selected.loc[name, 'engine'], prices_folder, current_folder, new_folder)
@@ -319,12 +326,51 @@ def retrain_all(names, prices_folder, out):
               f'in use {version_to_use}  shadow {shadow}')
 
 
+def was_rescaled(folder, indicators):
+    """Return True if the prices that a model has learned from are now on another scale."""
+    with open(f'{folder}/config.json') as file:
+        train_end = json.load(file)['train_end']
+    close_scaler = joblib.load(f'{folder}/y_scaler.joblib')
+    average_then = close_scaler.mean_[0]
+    average_now = indicators.loc[:train_end, 'close'].mean()
+    return abs(average_now / average_then - 1) > MIN_RESCALE
+
+
+def retrain_rescaled(prices_folder, out):
+    """Retrain the stocks whose old prices were rescaled after a share change. The new model is used at once."""
+    selected = pd.read_csv(f'{out}/engines.csv', index_col='ticker')
+    versions = read_versions(out)
+    new_version = latest_price_date(STOCKS, prices_folder)
+    for name in versions.index:
+        try:
+            indicators = compute_indicators(load_prices(STOCKS[name], prices_folder))
+            current_folder = model_folder(name, versions.loc[name, 'version'], out)
+            if not was_rescaled(current_folder, indicators):
+                continue
+            print('==================== prices rescaled:', name)
+            keras.backend.clear_session()
+            model = selected.loc[name, 'engine']
+            train_days, validation_days = split_last_year(indicators)
+            networks, feature_scaler, close_scaler = fit_model(MODELS[model], train_days, validation_days)
+            config = {'symbol': STOCKS[name],
+                      'model': model,
+                      'train_end': str(train_days.index[-1].date()),
+                      'val_end': str(validation_days.index[-1].date())}
+            save_model(model_folder(name, new_version, out), networks, feature_scaler, close_scaler, config)
+        except Exception as error:
+            print(f'{name} failed: {error}')
+            continue
+        versions.loc[name, ['version', 'shadow']] = [new_version, None]
+        versions.to_csv(f'{out}/versions/in_use.csv')
+
+
 parser = argparse.ArgumentParser(description='Train the models of each stock.')
 parser.add_argument('--tickers', nargs='+', default=list(STOCKS), choices=list(STOCKS), metavar='NAME',
                     help='trading names (default: all stocks)')
 parser.add_argument('--data', default='data/clean', help='folder with the clean prices (default: data/clean)')
 parser.add_argument('--out', default='results_pipeline', help='results folder (default: results_pipeline)')
 parser.add_argument('--retrain', action='store_true', help='retrain the selected models on recent data')
+parser.add_argument('--rescaled', action='store_true', help='retrain only the stocks whose prices were rescaled')
 args = parser.parse_args()
 
 prices_folder = os.path.join(ROOT, args.data)
@@ -333,5 +379,7 @@ os.makedirs(out, exist_ok=True)
 
 if args.retrain:
     retrain_all(args.tickers, prices_folder, out)
+elif args.rescaled:
+    retrain_rescaled(prices_folder, out)
 else:
     train_all(args.tickers, prices_folder, out)

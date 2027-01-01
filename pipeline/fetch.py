@@ -1,11 +1,36 @@
 #!/usr/bin/env python3
-"""Download each stock's daily Yahoo prices into data/prices/<symbol>.SR.csv."""
+"""Download each stock's daily Yahoo prices into data/prices/<symbol>.SR.csv.
+
+Trading days without a daily price are filled from Yahoo's hourly prices, which go back two years.
+"""
 import argparse
 import os
 import sys
 import pandas as pd
 import yfinance as yf
 from common import ROOT, STOCKS
+
+
+def build_days_from_hours(hourly):
+    """Return one row per trading day, built from the hourly prices."""
+    day = hourly.index.tz_localize(None).normalize()
+    days = hourly.groupby(day).agg({'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'})
+    days.index.name = 'date'
+    return days[days['Volume'] > 0]
+
+
+def fill_missing_days(prices, stock):
+    """Add the trading days that have hourly prices but no daily price."""
+    hourly = stock.history(period='2y', interval='1h', auto_adjust=False)
+    if len(hourly) == 0:
+        return prices
+    days = build_days_from_hours(hourly)
+    days_with_close = prices.index[prices['Close'].notna()]
+    missing = days[~days.index.isin(days_with_close)]
+    for date in missing.index:
+        print('  filled from hourly prices:', date.date())
+    prices = prices.drop(missing.index, errors='ignore')
+    return pd.concat([prices, missing]).sort_index()
 
 
 def download_prices(symbol):
@@ -19,7 +44,7 @@ def download_prices(symbol):
         latest_price = stock.fast_info['last_price']
         prices.loc[last_day, 'Close'] = latest_price
         prices.loc[last_day, 'Adj Close'] = latest_price
-    return prices
+    return fill_missing_days(prices, stock)
 
 
 parser = argparse.ArgumentParser(description='Download the daily prices of each stock.')

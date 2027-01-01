@@ -59,9 +59,11 @@ def limit_daily_moves(closes, last_close):
 
 
 def versions_to_run(name, versions):
-    """Return the versions of a stock to forecast with. A stock that was never retrained has no shadow."""
+    """Return the versions of a stock to forecast with. A stock may have no shadow."""
     if name not in versions.index:
         return {'in use': 'original'}
+    if pd.isna(versions.loc[name, 'shadow']):
+        return {'in use': versions.loc[name, 'version']}
     return {'in use': versions.loc[name, 'version'], 'shadow': versions.loc[name, 'shadow']}
 
 

@@ -10,6 +10,9 @@ env
 models
 !data/tasi_symbols.csv
 !data/recent_prices.csv
+!data/share_changes.csv
+!data/wrong_prices.csv
+!data/price_checks.csv
 !results_pipeline/engines.csv
 !results_pipeline/forecasts.csv
 !results_pipeline/versions/in_use.csv

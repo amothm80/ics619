@@ -65,6 +65,14 @@ def select_past_forecast(name, dates):
     return history[(history['ticker'] == name) & (history['role'] == 'in use')]
 
 
+def same_scale(past_forecast, prices):
+    """Return True if the last close saved with a past forecast still matches the chart's prices."""
+    last_date = past_forecast['last_date'].iloc[0]
+    last_close = past_forecast['last_close'].iloc[0]
+    closes = prices.loc[prices['date'] == last_date, 'close']
+    return len(closes) > 0 and abs(closes.iloc[0] / last_close - 1) < 0.01
+
+
 def add_forecast(chart, forecast, label, color):
     """Add a forecast to the chart as a dashed line that starts at the last close before it."""
     dates = [forecast['last_date'].iloc[0]] + list(forecast['date'])
@@ -145,6 +153,9 @@ if len(forecast) > 0:
     dates = past_dates(stock_prices['date'].min(), forecast['last_date'].iloc[0])
     if dates:
         past_forecast = select_past_forecast(name, dates)
+        if len(past_forecast) > 0 and not same_scale(past_forecast, stock_prices):
+            st.caption('This past forecast is not shown: the company has changed its number of shares since.')
+            past_forecast = pd.DataFrame()
     else:
         past_forecast = pd.DataFrame()
     draw_chart(stock_prices, forecast, past_forecast)

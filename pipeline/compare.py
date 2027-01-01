@@ -2,8 +2,9 @@
 """Compare the version in use with the shadow version of each stock on their saved forecasts.
 
 Run once a month, before retraining. Both versions are scored on the days that both have forecast and whose real close
-is known. The shadow takes the place of the version in use if its RMSE is lower. Nothing changes for a stock with fewer
-than MIN_DAYS days of forecasts. The result is saved in <results>/comparisons/<date>.csv.
+is known. Day 1 is the first trading day after the forecast, so holidays do not matter. The shadow takes the place of
+the version in use if its RMSE is lower. Nothing changes for a stock with fewer than MIN_DAYS days of forecasts. The
+result is saved in <results>/comparisons/<date>.csv.
 """
 import argparse
 import glob
@@ -26,16 +27,23 @@ def read_history(results):
     for path in paths:
         tables.append(pd.read_csv(path, parse_dates=['last_date', 'date']))
     history = pd.concat(tables)
-    return history.drop_duplicates(['ticker', 'version', 'last_date', 'date'])
+    return history.drop_duplicates(['ticker', 'version', 'last_date', 'day'])
 
 
 def match_forecasts(history, version, shadow, closes):
     """Return the forecasts of both versions next to the real closes, for the days that have all three."""
-    keys = ['last_date', 'date']
+    keys = ['last_date', 'day']
     in_use = history[history['version'] == version].set_index(keys)['forecast']
     in_shadow = history[history['version'] == shadow].set_index(keys)['forecast']
     matched = pd.DataFrame({'in_use': in_use, 'shadow': in_shadow})
-    matched['actual'] = matched.index.get_level_values('date').map(closes)
+    actual = []
+    for last_date, day in matched.index:
+        later_closes = closes[closes.index > last_date]
+        if len(later_closes) >= day:
+            actual.append(later_closes.iloc[day - 1])
+        else:
+            actual.append(np.nan)
+    matched['actual'] = actual
     return matched.dropna()
 
 
@@ -58,6 +66,9 @@ rows = []
 for name in versions.index:
     version = versions.loc[name, 'version']
     shadow = versions.loc[name, 'shadow']
+    if pd.isna(shadow):
+        print(name, 'not compared: no shadow')
+        continue
     closes = load_prices(STOCKS[name], prices_folder)['close']
     matched = match_forecasts(history[history['ticker'] == name], version, shadow, closes)
     days = matched.index.get_level_values('last_date').nunique()

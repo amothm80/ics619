@@ -30,9 +30,9 @@ Activate the Python environment before using the run scripts.
 | Script | What it does | Arguments |
 |---|---|---|
 | `pipeline/common.py` | Settings and functions shared by the other scripts | |
-| `pipeline/fetch.py` | Downloads the prices from Yahoo Finance | `--tickers`, `--out` |
-| `pipeline/preprocess.py` | Cleans the prices, and saves the last year for the app's chart | `--raw`, `--out` |
-| `pipeline/train.py` | Trains the networks of each stock, or retrains its selected model | `--tickers`, `--data`, `--out`, `--retrain` |
+| `pipeline/fetch.py` | Downloads the prices from Yahoo Finance, and fills trading days without a daily price from hourly prices | `--tickers`, `--out` |
+| `pipeline/preprocess.py` | Cleans the prices, and saves the last year for the app's chart. Uses the corrections in `data/share_changes.csv` and `data/wrong_prices.csv`, and logs new ones in `data/price_checks.csv` to be verified by hand | `--raw`, `--out` |
+| `pipeline/train.py` | Trains the networks of each stock, or retrains its selected model. `--rescaled` retrains only the stocks whose old prices were rescaled after a share change | `--tickers`, `--data`, `--out`, `--retrain`, `--rescaled` |
 | `pipeline/select_model.py` | Selects the best model of each stock | `--results` |
 | `pipeline/forecast.py` | Forecasts the next 5 closes and saves them in the history | `--results`, `--data` |
 | `pipeline/compare.py` | Compares the model in use with the shadow, and switches if the shadow is better | `--results`, `--data` |

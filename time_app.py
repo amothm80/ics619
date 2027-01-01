@@ -31,7 +31,9 @@ def time_visit(browser, url):
     load_time = time.perf_counter() - start
 
     start = time.perf_counter()
-    frame.get_by_role('button', name='EMAAR EC (4220)').click()
+    search_box = frame.get_by_role('combobox')
+    search_box.fill('EMAAR EC (4220)')
+    search_box.press('Enter')
     frame.wait_for_selector('text=EMAAR EC: next 5 trading days')
     switch_time = time.perf_counter() - start
 
